@@ -1,10 +1,12 @@
 "use client";
 
+import gsap from "gsap";
 import { Camera, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { AuthHeading, NotConnected } from "@/components/auth/auth-ui";
+import { setRegisterStep } from "@/components/auth/register-step";
 import { OfficeIcon, PeopleIcon } from "@/components/contact/contact-icons";
 import { CountryField } from "@/components/ui/country-field";
 import {
@@ -56,6 +58,8 @@ const ORG_TYPES = [
   "Government agency",
   "Other",
 ].map((t) => ({ value: t, label: t }));
+
+const GENDERS = ["Female", "Male"].map((g) => ({ value: g, label: g }));
 
 const LANGS = languages.map((l) => ({ value: l.code, label: l.label }));
 
@@ -135,6 +139,31 @@ export function RegisterForm() {
     terms: false,
   });
   const top = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const prevStep = useRef(0);
+
+  // Slide each step in from the side it comes from (forward from the
+  // right, back from the left)
+  useEffect(() => {
+    const el = stage.current;
+    const dir = step >= prevStep.current ? 1 : -1;
+    const first = step === prevStep.current;
+    prevStep.current = step;
+    if (!el || first) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    gsap.fromTo(
+      el.children,
+      { x: 36 * dir, autoAlpha: 0 },
+      {
+        x: 0,
+        autoAlpha: 1,
+        duration: 0.55,
+        ease: "power3.out",
+        stagger: 0.05,
+        clearProps: "transform,opacity,visibility",
+      },
+    );
+  }, [step]);
 
   // Free the photo preview when it changes or the form unmounts
   useEffect(
@@ -143,6 +172,10 @@ export function RegisterForm() {
     },
     [photo],
   );
+
+  // Let the right-hand panel slide along; reset when leaving the page
+  useEffect(() => setRegisterStep(step), [step]);
+  useEffect(() => () => setRegisterStep(0), []);
 
   const put = <K extends keyof Values>(k: K, value: Values[K]) => {
     setV((s) => ({ ...s, [k]: value }));
@@ -181,68 +214,105 @@ export function RegisterForm() {
   const s = STEPS[step];
 
   return (
-    <div ref={top} className="scroll-mt-6">
-      {/* Stepper */}
-      <ol className="mb-9 flex items-center" aria-label="Sign-up steps">
-        {STEPS.map((st, i) => {
-          const state = i < step ? "done" : i === step ? "current" : "todo";
-          return (
-            <li
-              key={st.title}
-              className="flex flex-1 items-center last:flex-none"
-            >
-              <div className="flex flex-col items-center gap-1.5">
-                <span
-                  aria-current={state === "current" ? "step" : undefined}
-                  className={cn(
-                    "grid size-9 place-items-center rounded-full text-sm font-bold transition-all duration-300",
-                    state === "done" && "bg-primary text-white",
-                    state === "current" &&
-                      "bg-primary text-white shadow-[0_0_0_5px_rgb(211_0_15/0.15)]",
-                    state === "todo" &&
-                      "border-[1.5px] border-foreground/20 bg-white text-muted",
-                  )}
-                >
-                  {state === "done" ? (
-                    <Check aria-hidden className="size-4" strokeWidth={3} />
-                  ) : (
-                    i + 1
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    "text-[0.6875rem] font-semibold tracking-wide",
-                    state === "todo" ? "text-muted" : "text-foreground",
-                  )}
-                >
-                  {st.title}
-                </span>
-              </div>
-              {i < STEPS.length - 1 && (
-                <span
-                  aria-hidden
-                  className="mx-1.5 mb-5 h-[3px] flex-1 overflow-hidden rounded-full bg-foreground/10"
-                >
+    <div ref={top} data-wide className="scroll-mt-6">
+      {/* Progress, straight on the page: which step you're on and what's
+          next, then a four-part bar with every step's name; finished steps
+          fill red and get a tick. */}
+      <div className="mb-10">
+        <div
+          className="flex items-baseline justify-between gap-4"
+          aria-live="polite"
+        >
+          <p className="text-sm text-muted">
+            Step {step + 1} of {STEPS.length}
+            <span className="mx-2 text-foreground/25">·</span>
+            <span className="font-semibold text-foreground">{s.title}</span>
+          </p>
+          <p className="text-xs text-muted">
+            {step < STEPS.length - 1
+              ? `Next: ${STEPS[step + 1].title}`
+              : "Last step"}
+          </p>
+        </div>
+        <ol className="mt-3 grid grid-cols-4 gap-2" aria-label="Sign-up steps">
+          {STEPS.map((st, i) => {
+            const state = i < step ? "done" : i === step ? "current" : "todo";
+            return (
+              <li
+                key={st.title}
+                aria-current={state === "current" ? "step" : undefined}
+              >
+                <span className="block h-1.5 overflow-hidden rounded-full bg-foreground/10">
                   <span
-                    className="block h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
-                    style={{ width: i < step ? "100%" : "0%" }}
+                    className="block h-full rounded-full bg-primary transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style={{ width: state === "todo" ? "0%" : "100%" }}
                   />
                 </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+                <span
+                  className={cn(
+                    "mt-2 flex items-center gap-1.5 text-xs",
+                    state === "todo"
+                      ? "text-muted"
+                      : "font-semibold text-foreground",
+                  )}
+                >
+                  {state === "done" && (
+                    <span className="grid size-4 shrink-0 place-items-center rounded-full bg-primary text-white">
+                      <Check
+                        aria-hidden
+                        className="size-2.5"
+                        strokeWidth={3.5}
+                      />
+                    </span>
+                  )}
+                  {st.title}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
-      <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">
-        Step {step + 1} of {STEPS.length}
-      </p>
-      <div className="mt-2">
-        <AuthHeading title={s.heading}>{s.line}</AuthHeading>
+      {/* Heading; on the details step the optional photo sits beside it */}
+      <div className="flex items-start justify-between gap-6">
+        <AuthHeading title={s.heading} size="sm">
+          {s.line}
+        </AuthHeading>
+        {step === 1 && (
+          <label className="group flex shrink-0 cursor-pointer flex-col items-center gap-1.5">
+            <span className="relative grid size-18 place-items-center overflow-hidden rounded-full border-[1.5px] border-dashed border-foreground/25 bg-white transition-colors group-hover:border-primary">
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={photo}
+                  alt="Your photo"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <Camera
+                  aria-hidden
+                  className="size-6 text-muted group-hover:text-primary"
+                />
+              )}
+            </span>
+            <span className="text-[0.6875rem] font-semibold text-muted group-hover:text-primary">
+              {photo ? "Change photo" : "Add photo"}
+            </span>
+            <input
+              type="file"
+              accept="image/png,image/jpeg"
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) setPhoto(URL.createObjectURL(f));
+              }}
+            />
+          </label>
+        )}
       </div>
 
       <form noValidate onSubmit={next} className="mt-8">
-        <div key={step} className="ftm-rise space-y-5">
+        <div ref={stage} className="space-y-5">
           {/* 1 — account type */}
           {step === 0 && (
             <div
@@ -276,10 +346,10 @@ export function RegisterForm() {
                     aria-checked={on}
                     onClick={() => put("kind", key)}
                     className={cn(
-                      "relative rounded-[0.75rem] border-[1.5px] p-5 text-left transition-[border-color,box-shadow,transform] duration-200",
+                      "relative flex h-full flex-col overflow-hidden rounded-[5px] border-[1.5px] p-5 text-left transition-[border-color,box-shadow,transform] duration-300",
                       on
-                        ? "border-primary bg-[#FFF7F7] shadow-[4px_5px_0_var(--primary-deep)]"
-                        : "border-foreground/15 bg-white hover:-translate-y-0.5 hover:border-foreground/35",
+                        ? "-translate-y-1 border-foreground bg-white shadow-[5px_6px_0_var(--foreground)]"
+                        : "border-foreground/15 bg-white hover:border-foreground/40",
                     )}
                   >
                     <span
@@ -298,7 +368,15 @@ export function RegisterForm() {
                         />
                       )}
                     </span>
-                    <Icon className="size-12" />
+                    {/* Soft red disc behind the icon, filling when chosen */}
+                    <span
+                      className={cn(
+                        "grid size-16 place-items-center rounded-full transition-colors duration-300",
+                        on ? "bg-primary/15" : "bg-[#FDF6F6]",
+                      )}
+                    >
+                      <Icon className="size-11" />
+                    </span>
                     <span className="mt-4 block text-base font-semibold text-foreground">
                       {label}
                     </span>
@@ -319,42 +397,6 @@ export function RegisterForm() {
           {/* 2 — details */}
           {step === 1 && (
             <>
-              {/* Optional profile photo with a round preview */}
-              <label className="group flex cursor-pointer items-center gap-4">
-                <span className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border-[1.5px] border-dashed border-foreground/25 bg-white transition-colors group-hover:border-primary">
-                  {photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={photo}
-                      alt="Your photo"
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <Camera
-                      aria-hidden
-                      className="size-6 text-muted group-hover:text-primary"
-                    />
-                  )}
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-foreground">
-                    {photo ? "Change photo" : "Add a profile photo"}
-                  </span>
-                  <span className="block text-xs text-muted">
-                    Optional. JPG or PNG.
-                  </span>
-                </span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) setPhoto(URL.createObjectURL(f));
-                  }}
-                />
-              </label>
-
               {v.kind === "organisation" && (
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div data-field="org">
@@ -373,7 +415,7 @@ export function RegisterForm() {
                       options={ORG_TYPES}
                       placeholderOption="Choose a type"
                       value={v.orgType}
-                      onChange={text("orgType")}
+                      onValueChange={(x) => put("orgType", x)}
                       error={errors.orgType}
                     />
                   </div>
@@ -409,53 +451,56 @@ export function RegisterForm() {
                   />
                 </div>
               </div>
-              <div data-field="email">
-                <TextField
-                  label="Email address"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={v.email}
-                  onChange={text("email")}
-                  error={errors.email}
-                />
+              {/* Organisations: email and phone side by side. People: email
+                  on its own, then phone and gender. */}
+              <div
+                className={cn(
+                  "grid gap-5",
+                  v.kind === "organisation" && "sm:grid-cols-2",
+                )}
+              >
+                <div data-field="email">
+                  <TextField
+                    label="Email address"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={v.email}
+                    onChange={text("email")}
+                    error={errors.email}
+                  />
+                </div>
+                {v.kind === "organisation" && (
+                  <TextField
+                    label="Phone (optional)"
+                    type="tel"
+                    autoComplete="tel"
+                    value={v.phone}
+                    onChange={text("phone")}
+                  />
+                )}
               </div>
-              <TextField
-                label="Phone (optional)"
-                type="tel"
-                autoComplete="tel"
-                value={v.phone}
-                onChange={text("phone")}
-              />
               {v.kind === "personal" && (
-                <fieldset data-field="gender">
-                  <legend className="text-sm font-semibold text-foreground">
-                    Gender *
-                  </legend>
-                  <div className="mt-2.5 flex gap-2">
-                    {["Female", "Male"].map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        aria-pressed={v.gender === g}
-                        onClick={() => put("gender", g)}
-                        className={cn(
-                          "h-11 flex-1 rounded-[0.625rem] border-[1.5px] text-sm font-semibold transition-colors",
-                          v.gender === g
-                            ? "border-primary bg-primary text-white"
-                            : "border-foreground/20 text-foreground hover:border-foreground/40",
-                        )}
-                      >
-                        {g}
-                      </button>
-                    ))}
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <TextField
+                    label="Phone (optional)"
+                    type="tel"
+                    autoComplete="tel"
+                    value={v.phone}
+                    onChange={text("phone")}
+                  />
+                  <div data-field="gender">
+                    <SelectField
+                      label="Gender"
+                      required
+                      options={GENDERS}
+                      placeholderOption="Choose one"
+                      value={v.gender}
+                      onValueChange={(x) => put("gender", x)}
+                      error={errors.gender}
+                    />
                   </div>
-                  {errors.gender && (
-                    <p className="mt-1.5 px-1 text-[0.8125rem] text-primary">
-                      {errors.gender}
-                    </p>
-                  )}
-                </fieldset>
+                </div>
               )}
             </>
           )}
@@ -463,14 +508,26 @@ export function RegisterForm() {
           {/* 3 — location */}
           {step === 2 && (
             <>
-              <div data-field="country">
-                <CountryField
-                  label="Country"
-                  required
-                  value={v.country}
-                  onChange={(c) => put("country", c)}
-                  error={errors.country}
-                />
+              <div className="grid gap-5 sm:grid-cols-[1.4fr_1fr]">
+                <div data-field="country">
+                  <CountryField
+                    label="Country"
+                    required
+                    value={v.country}
+                    onChange={(c) => put("country", c)}
+                    error={errors.country}
+                  />
+                </div>
+                <div data-field="language">
+                  <SelectField
+                    label="Language"
+                    required
+                    options={LANGS}
+                    value={v.language}
+                    onValueChange={(x) => put("language", x)}
+                    error={errors.language}
+                  />
+                </div>
               </div>
               <div className="grid gap-5 sm:grid-cols-2">
                 <div data-field="region">
@@ -491,16 +548,6 @@ export function RegisterForm() {
                     error={errors.district}
                   />
                 </div>
-              </div>
-              <div data-field="language">
-                <SelectField
-                  label="Language"
-                  required
-                  options={LANGS}
-                  value={v.language}
-                  onChange={text("language")}
-                  error={errors.language}
-                />
               </div>
             </>
           )}
@@ -584,9 +631,10 @@ export function RegisterForm() {
                 setDone(false);
                 setStep((x) => x - 1);
               }}
-              className="inline-flex h-13 items-center gap-1 rounded-[0.625rem] border-[1.5px] border-foreground/20 bg-white pr-5 pl-3.5 text-base font-semibold text-foreground transition-colors hover:border-foreground/45"
+              aria-label="Back"
+              className="grid size-13 shrink-0 place-items-center rounded-[0.625rem] border-[1.5px] border-foreground/20 bg-white text-foreground transition-colors hover:border-foreground/45"
             >
-              <ChevronLeft aria-hidden className="size-5" /> Back
+              <ChevronLeft aria-hidden className="size-5" />
             </button>
           )}
           <button

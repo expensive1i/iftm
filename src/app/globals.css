@@ -46,7 +46,8 @@
   --color-accent-foreground: var(--accent-foreground);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-montserrat), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-display:
+    var(--font-montserrat), var(--font-inter), ui-sans-serif, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
@@ -220,6 +221,61 @@
   animation: ftm-rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Dropdown lists (select fields) open with a small drop and fade. */
+@keyframes ftm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.ftm-pop {
+  transform-origin: var(--radix-select-content-transform-origin, top);
+  animation: ftm-pop 0.16s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ftm-pop {
+    animation: none;
+  }
+}
+
+/* Sign-up sliced photo: each strip grows down from its top as it comes in. */
+@keyframes ftm-strip-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+.ftm-strip-in {
+  transform-origin: top;
+  animation: ftm-strip-in 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ftm-strip-in {
+    animation: none;
+  }
+}
+/* Sign-up sliced photo: the next face slides through each strip like a
+   shutter (the old one out one way, the new one in after it). */
+@keyframes ftm-shutter-in-down {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes ftm-shutter-out-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes ftm-shutter-in-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes ftm-shutter-out-up {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
 /* Hero diamond collage: tiles bloom in, then photos wipe across them. */
 @keyframes ftm-diamond-in {
   from {
@@ -232,37 +288,67 @@
   }
 }
 @keyframes ftm-wipe-up {
-  from { clip-path: inset(100% 0 0 0); }
-  to { clip-path: inset(0); }
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 @keyframes ftm-wipe-down {
-  from { clip-path: inset(0 0 100% 0); }
-  to { clip-path: inset(0); }
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 @keyframes ftm-wipe-left {
-  from { clip-path: inset(0 0 0 100%); }
-  to { clip-path: inset(0); }
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 @keyframes ftm-wipe-right {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 /* While a new photo wipes in it settles from a slight zoom, and the
    photo underneath eases back and dims, so each swap reads clearly. */
 @keyframes ftm-photo-settle {
-  from { transform: scale(1.22); }
-  to { transform: none; }
+  from {
+    transform: scale(1.22);
+  }
+  to {
+    transform: none;
+  }
 }
 @keyframes ftm-photo-leave {
-  from { transform: none; filter: brightness(1); }
-  to { transform: scale(1.08); filter: brightness(0.55); }
+  from {
+    transform: none;
+    filter: brightness(1);
+  }
+  to {
+    transform: scale(1.08);
+    filter: brightness(0.55);
+  }
 }
 
 /* Full-width menus drop in from the header. */
 @keyframes ftm-menu-in {
-  from { transform: translateY(-8px); }
-  to { transform: none; }
+  from {
+    transform: translateY(-8px);
+  }
+  to {
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -273,17 +359,3 @@
     animation: none !important;
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-

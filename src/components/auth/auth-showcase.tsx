@@ -14,7 +14,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /*
- * The right-hand panel of the auth pages, on the brand red:
+ * The right-hand panel of the log-in pages, on the soft brand panel (light
+ * red, a big soft circle and the corner gear):
  * - "The money trail": a dashed trail winds down the panel through the four
  *   steps of following the money. A glowing marker travels it (GSAP),
  *   drawing a solid line behind it, and each step's small white tag pops in
@@ -42,7 +43,13 @@ const STOPS: {
   { x: 0.02, y: 0.06, label: "Budget approved", icon: FileText },
   { x: 0.98, y: 0.36, label: "Funds released", icon: Wallet },
   { x: 0.02, y: 0.65, label: "Trackers on site", icon: MapPin },
-  { x: 0.98, y: 0.94, label: "Delivered & verified", icon: BadgeCheck, done: true },
+  {
+    x: 0.98,
+    y: 0.94,
+    label: "Delivered & verified",
+    icon: BadgeCheck,
+    done: true,
+  },
 ];
 
 const PEOPLE = [
@@ -139,7 +146,7 @@ export function AuthShowcase() {
       apply();
       gsap.set(dot, { autoAlpha: 1 });
       gsap.set(tags, { autoAlpha: 1, y: 0, scale: 1 });
-      gsap.set(nodes, { attr: { fill: "#ffffff" } });
+      gsap.set(nodes, { attr: { fill: "#d3000f" } });
       return;
     }
 
@@ -153,9 +160,9 @@ export function AuthShowcase() {
     const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.3 });
     tl.set(prog, { l: 0, onComplete: apply })
       .set(tags, { autoAlpha: 0, y: 10, scale: 0.9 })
-      .set(nodes, { attr: { fill: "rgba(255,255,255,0)" } })
+      .set(nodes, { attr: { fill: "rgba(211,0,15,0)" } })
       .set(dot, { autoAlpha: 1 })
-      .to(nodes[0], { attr: { fill: "#ffffff" }, duration: 0.2 }, 0.3)
+      .to(nodes[0], { attr: { fill: "#d3000f" }, duration: 0.2 }, 0.3)
       .to(tags[0], pop, "<");
 
     for (let k = 1; k < STOPS.length; k++) {
@@ -164,7 +171,7 @@ export function AuthShowcase() {
         { l: at[k], duration: 1.5, ease: "power1.inOut", onUpdate: apply },
         "+=0.4",
       )
-        .to(nodes[k], { attr: { fill: "#ffffff" }, duration: 0.2 })
+        .to(nodes[k], { attr: { fill: "#d3000f" }, duration: 0.2 })
         .to(tags[k], pop, "<");
     }
 
@@ -209,10 +216,23 @@ export function AuthShowcase() {
 
   return (
     <div
-      className="relative isolate flex h-full flex-col overflow-hidden rounded-[5px] bg-primary bg-[url(/brand/bg-hero-red.svg)] bg-cover bg-center text-white"
+      className="relative isolate flex h-full flex-col overflow-hidden rounded-[5px] bg-[#FDF6F6] text-foreground"
       onMouseEnter={() => tlRef.current?.pause()}
       onMouseLeave={() => tlRef.current?.resume()}
     >
+      {/* Decoration: a big soft circle and the brand gear */}
+      <div
+        aria-hidden
+        className="absolute -right-24 -bottom-24 -z-10 size-[34rem] rounded-full bg-[#F7D3D6]/30"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/corner-gear.svg"
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute top-0 right-0 -z-10 size-56 -rotate-90 opacity-70"
+      />
+
       {/* Trail */}
       <div ref={boxRef} className="relative mx-8 mt-10 mb-10 flex-1 xl:mx-12">
         <svg
@@ -225,7 +245,7 @@ export function AuthShowcase() {
             ref={pathRef}
             d={d}
             fill="none"
-            stroke="rgb(255 255 255 / 0.45)"
+            stroke="rgb(211 0 15 / 0.35)"
             strokeWidth={2}
             strokeDasharray="2 9"
             strokeLinecap="round"
@@ -234,7 +254,7 @@ export function AuthShowcase() {
             ref={lineRef}
             d={d}
             fill="none"
-            stroke="#ffffff"
+            stroke="#d3000f"
             strokeWidth={2.5}
             strokeLinecap="round"
             strokeDasharray="0 100000"
@@ -247,8 +267,8 @@ export function AuthShowcase() {
                 cx={s.x * size.w}
                 cy={s.y * size.h}
                 r={6}
-                fill="rgba(255,255,255,0)"
-                stroke="#ffffff"
+                fill="rgba(211,0,15,0)"
+                stroke="#d3000f"
                 strokeWidth={2}
               />
             ))}
@@ -260,9 +280,9 @@ export function AuthShowcase() {
           aria-hidden
           className="pointer-events-none invisible absolute top-0 left-0 z-20"
         >
-          <span className="absolute -top-3 -left-3 size-6 animate-ping rounded-full bg-white/50" />
-          <span className="absolute -top-2.5 -left-2.5 grid size-5 place-items-center rounded-full bg-white shadow-[0_0_0_4px_rgb(255_255_255/0.25)]">
-            <span className="size-2 rounded-full bg-primary" />
+          <span className="absolute -top-3 -left-3 size-6 animate-ping rounded-full bg-primary/40" />
+          <span className="absolute -top-2.5 -left-2.5 grid size-5 place-items-center rounded-full bg-primary shadow-[0_0_0_4px_rgb(211_0_15/0.18)]">
+            <span className="size-2 rounded-full bg-white" />
           </span>
         </div>
 
@@ -303,17 +323,17 @@ export function AuthShowcase() {
         })}
       </div>
 
-      {/* The line, then people from the network */}
-      <div className="mx-8 flex items-end justify-between gap-6 border-t border-white/20 pt-6 pb-8 xl:mx-12 xl:pb-9">
-        <p className="max-w-[17rem] [font-family:Cambria,Georgia,serif] text-xl/7 font-medium text-balance xl:text-[1.375rem]/8">
+      {/* People from the network, then the line */}
+      <div className="mx-8 flex flex-col-reverse gap-5 border-t border-foreground/10 pt-6 pb-8 xl:mx-12 xl:pb-9">
+        <p className="max-w-xs [font-family:Cambria,Georgia,serif] text-xl/7 font-medium text-balance xl:text-[1.375rem]/8">
           Follow every naira, from the budget to your doorstep.
         </p>
-        <div className="flex shrink-0 flex-col items-end gap-2">
+        <div className="flex items-center gap-3">
           <ul ref={peopleRef} className="flex items-center -space-x-3">
             {PEOPLE.map((p) => (
               <li
                 key={p}
-                className="relative size-10 overflow-hidden rounded-full ring-[3px] ring-primary xl:size-11"
+                className="relative size-10 overflow-hidden rounded-full ring-[3px] ring-[#FDF6F6] xl:size-11"
               >
                 <Image
                   src={`/images/community/${p}.jpg`}
@@ -324,12 +344,16 @@ export function AuthShowcase() {
                 />
               </li>
             ))}
-            <li className="grid h-10 min-w-10 place-items-center rounded-full bg-white px-3 text-[0.8125rem] font-semibold text-primary ring-[3px] ring-primary xl:h-11">
+            <li className="grid h-10 min-w-10 place-items-center rounded-full bg-primary px-3 text-[0.8125rem] font-semibold text-white ring-[3px] ring-[#FDF6F6] xl:h-11">
               +{(TRACKERS - PEOPLE.length).toLocaleString("en")}
               <span className="sr-only"> more citizen trackers</span>
             </li>
           </ul>
-          <p className="text-xs text-white/75">Citizens tracking public money</p>
+          <p className="text-xs/4 text-muted">
+            Citizens tracking
+            <br />
+            public money
+          </p>
         </div>
       </div>
     </div>

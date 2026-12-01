@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { AuthShowcase } from "@/components/auth/auth-showcase";
+import { AuthAside } from "@/components/auth/auth-aside";
 import { siteConfig } from "@/config/site";
 
 // Evaluated when the page is built, so it stays a static value.
@@ -11,12 +11,13 @@ const YEAR = new Date().getFullYear();
 /*
  * Shared layout for the auth pages (log in, register, forgot password):
  * no site header or footer. On the left, the logo and the form over a
- * faint pattern of brand icons; on the right (large screens), a rounded
- * panel with rotating facts and cut-out photos.
+ * faint pattern of brand icons; on the right (large screens, a little
+ * narrower), a soft brand panel: the money trail on log in and forgot
+ * password, a live tracker card on sign-up (see AuthAside).
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-dvh flex-1 bg-white lg:grid-cols-[1fr_1fr] lg:p-3 xl:grid-cols-[1.1fr_1fr]">
+    <div className="grid min-h-dvh flex-1 bg-white lg:grid-cols-[1.3fr_1fr] lg:p-3 xl:grid-cols-[1.55fr_1fr]">
       <div className="relative isolate flex flex-col px-5 py-6 sm:px-10 lg:py-8">
         {/* Faint pattern of brand icons, fading out towards the centre */}
         <div
@@ -39,7 +40,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </Link>
 
         <main className="flex flex-1 items-center justify-center py-10">
-          <div className="w-full max-w-[28rem]">{children}</div>
+          {/* A little wider for forms that mark themselves data-wide (sign-up) */}
+          <div className="w-full max-w-[28rem] has-data-wide:max-w-[34rem]">
+            {children}
+          </div>
         </main>
 
         <p className="text-center text-xs text-muted lg:text-left">
@@ -48,7 +52,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       </div>
 
       <div className="hidden min-w-0 lg:sticky lg:top-3 lg:block lg:h-[calc(100dvh-1.5rem)]">
-        <AuthShowcase />
+        <AuthAside />
       </div>
     </div>
   );

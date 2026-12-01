@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Eye, EyeOff } from "lucide-react";
+import * as Select from "@radix-ui/react-select";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -272,14 +273,23 @@ export function PasswordField({
   );
 }
 
-export type SelectFieldProps = FieldBase &
-  Omit<ComponentProps<"select">, "className"> & {
-    options: { value: string; label: string }[];
-    /** Shown as the first, empty choice. */
-    placeholderOption?: string;
-  };
+export type SelectFieldProps = FieldBase & {
+  options: { value: string; label: string }[];
+  value: string;
+  onValueChange: (value: string) => void;
+  /** Shown in the box until something is chosen. */
+  placeholderOption?: string;
+  required?: boolean;
+  id?: string;
+};
 
-/** A native select styled to match, with its label always on the border. */
+/**
+ * A select built on Radix UI Select (accessible, keyboard friendly), styled
+ * to match the other fields: the label sits on the border, the chevron
+ * turns when open, and the list opens in a white panel under the box at
+ * its width, the chosen option in red with a tick. Keyboard: arrows to
+ * move, Enter to pick, type to jump, Escape to close.
+ */
 export function SelectField({
   label,
   error,
@@ -288,49 +298,77 @@ export function SelectField({
   id,
   required,
   options,
+  value,
+  onValueChange,
   placeholderOption = "Choose…",
-  ...props
 }: SelectFieldProps) {
   const auto = useId();
   const fid = id ?? auto;
   return (
     <div className={className}>
-      <div className="relative">
-        <select
-          {...props}
-          id={fid}
-          required={required}
-          aria-invalid={!!error || undefined}
-          aria-describedby={error || hint ? `${fid}-msg` : undefined}
-          className={cn(
-            BOX,
-            "h-14 cursor-pointer appearance-none pr-11",
-            error ? BOX_ERR : BOX_OK,
-          )}
-        >
-          <option value="">{placeholderOption}</option>
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <label
-          htmlFor={fid}
-          className={cn(
-            LABEL,
-            "top-0 -translate-y-1/2 text-xs font-semibold",
-            error ? "text-primary" : "text-muted peer-focus:text-primary",
-          )}
-        >
-          {label}
-          {required && " *"}
-        </label>
-        <ChevronDown
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-muted"
-        />
-      </div>
+      <Select.Root
+        value={value || undefined}
+        onValueChange={onValueChange}
+        required={required}
+      >
+        <div className="relative">
+          <Select.Trigger
+            id={fid}
+            aria-invalid={!!error || undefined}
+            aria-describedby={error || hint ? `${fid}-msg` : undefined}
+            className={cn(
+              BOX,
+              "group flex h-14 cursor-pointer items-center justify-between gap-2 pr-4 text-left data-[placeholder]:text-muted data-[state=open]:border-primary",
+              error ? BOX_ERR : BOX_OK,
+            )}
+          >
+            <span className="truncate">
+              <Select.Value placeholder={placeholderOption} />
+            </span>
+            <Select.Icon asChild>
+              <ChevronDown
+                aria-hidden
+                className="size-5 shrink-0 text-muted transition-transform duration-200 group-data-[state=open]:rotate-180 group-data-[state=open]:text-primary"
+              />
+            </Select.Icon>
+          </Select.Trigger>
+          <label
+            htmlFor={fid}
+            className={cn(
+              LABEL,
+              "top-0 -translate-y-1/2 text-xs font-semibold",
+              error
+                ? "text-primary"
+                : "text-muted peer-data-[state=open]:text-primary",
+            )}
+          >
+            {label}
+            {required && " *"}
+          </label>
+        </div>
+        <Select.Portal>
+          <Select.Content
+            position="popper"
+            sideOffset={6}
+            className="ftm-pop z-50 max-h-[min(20rem,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[0.625rem] border-[1.5px] border-foreground/10 bg-white shadow-[0_18px_40px_-16px_rgb(28_28_28/0.25)]"
+          >
+            <Select.Viewport className="p-1.5">
+              {options.map((o) => (
+                <Select.Item
+                  key={o.value}
+                  value={o.value}
+                  className="relative flex cursor-pointer items-center justify-between gap-3 rounded-[0.4375rem] px-3 py-2.5 text-[0.9375rem] text-foreground outline-none select-none data-[highlighted]:bg-[#FDF6F6] data-[state=checked]:font-semibold data-[state=checked]:text-primary"
+                >
+                  <Select.ItemText>{o.label}</Select.ItemText>
+                  <Select.ItemIndicator>
+                    <Check aria-hidden className="size-4" strokeWidth={2.5} />
+                  </Select.ItemIndicator>
+                </Select.Item>
+              ))}
+            </Select.Viewport>
+          </Select.Content>
+        </Select.Portal>
+      </Select.Root>
       <Message id={fid} error={error} hint={hint} />
     </div>
   );
