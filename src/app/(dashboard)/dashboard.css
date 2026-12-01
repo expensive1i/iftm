@@ -1,0 +1,79 @@
+/*
+ * The signed-in dashboard's colours, as tokens, for light and dark.
+ *
+ * Light: a white page, white cards with a near-white hairline border.
+ * Dark: the sidebar and top bar in near-black ("chrome") with no edge
+ * lines, the page in a deep charcoal (never pure black), cards only a touch
+ * lighter than the page.
+ *
+ * The theme is the `dark` class on <html>: set before paint by the
+ * dashboard layout, switched by the button in the top bar, and removed
+ * when you leave the dashboard, so the public site always stays light.
+ * Applying it to the whole page (not only the frame) means inputs and
+ * dropdown menus, which open outside the frame, follow the theme too.
+ */
+:root {
+  --page: #ffffff;
+  --chrome: #ffffff;
+  --card: #ffffff;
+  --line: #eeeef1;
+  /* The sidebar's edge and the line under the top bar. */
+  --chrome-line: #eeeef1;
+  --hover: #f5f5f7;
+  --subtle: #f1f1f3;
+  --tint: #fdf0f1;
+  --tint-strong: #fbe3e5;
+  --unread: #fff8f8;
+}
+
+.dash {
+  background-color: var(--page);
+  color: var(--foreground);
+}
+
+:root.dark {
+  --page: #141416;
+  --chrome: #0b0b0c;
+  --card: #1a1a1d;
+  --line: #212124;
+  /* In dark, a black line marks where the frame meets the page. */
+  --chrome-line: #000000;
+  --hover: #222226;
+  --subtle: #202024;
+  --tint: rgb(211 0 15 / 0.16);
+  --tint-strong: rgb(211 0 15 / 0.24);
+  --unread: rgb(211 0 15 / 0.07);
+
+  --background: #141416;
+  --surface: #1a1a1d;
+  --foreground: #f1f1f3;
+  --muted: #a1a1a9;
+  --border: #313135;
+  color-scheme: dark;
+}
+
+/* The site's own form fields and menus (sign-up style fields on the create
+   pages, dropdown lists that open outside the frame) use white boxes; in
+   dark they take the card colour, so typed text always shows. */
+:root.dark .bg-white {
+  background-color: var(--card);
+}
+
+/* The logo: the dark wordmark on light, the white one on dark. */
+.dash .logo-on-dark {
+  display: none;
+}
+:root.dark .dash .logo-on-light {
+  display: none;
+}
+:root.dark .dash .logo-on-dark {
+  display: block;
+}
+
+/* The theme switch spreads out from the button in a circle: the new
+   theme is revealed over the old one, with no cross-fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

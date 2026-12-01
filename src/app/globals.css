@@ -60,6 +60,33 @@
     @apply scroll-smooth;
   }
 
+  /* Everything you can click shows the hand cursor (Tailwind v4 leaves
+     buttons on the arrow); disabled controls show "not allowed". */
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="switch"],
+  [role="combobox"],
+  select,
+  summary,
+  label[for],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="submit"],
+  input[type="button"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }

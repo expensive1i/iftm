@@ -2,19 +2,15 @@
 
 import { LoaderCircle, Lock, Mail, Smartphone } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
-import { AuthHeading, NotConnected } from "@/components/auth/auth-ui";
+import { AuthHeading } from "@/components/auth/auth-ui";
 import {
   CheckboxField,
   PasswordField,
   TextField,
 } from "@/components/ui/text-field";
-
-type Errors = Partial<Record<"login" | "password", string>>;
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE = /^\+?[\d\s()-]{7,}$/;
 
 /** "Good morning / afternoon / evening", from the visitor's own clock. */
 function greeting() {
@@ -32,7 +28,10 @@ const rise = (i: number) => ({
 /**
  * Log in: email or phone (the icon in the field follows what you type),
  * password (with show/hide and a Caps Lock note), remember me, forgot
- * password. The heading greets by time of day; the server renders "Welcome
+ * password. For now any details (even none) log you in: the button shows
+ * "Signing in…" for a moment, then opens the dashboard feed. Swap this for
+ * the real sign-in call when the API is connected. The heading greets by
+ * time of day; the server renders "Welcome
  * back" and the browser swaps in the greeting, so nothing reads the clock
  * during prerender.
  */
@@ -44,34 +43,16 @@ export function LoginForm() {
   );
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const router = useRouter();
 
   const v = login.trim();
   const looksLikePhone = /^[+\d\s()-]+$/.test(v) && /\d/.test(v);
 
-  function validate() {
-    const e: Errors = {};
-    if (!v) e.login = "Please enter your email or phone number.";
-    else if (!EMAIL.test(v) && !PHONE.test(v))
-      e.login = "That doesn’t look like an email or phone number.";
-    if (!password) e.password = "Please enter your password.";
-    setErrors(e);
-    return e;
-  }
-
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
-    const e = validate();
-    if (e.login) return document.getElementById("login")?.focus();
-    if (e.password) return document.getElementById("password")?.focus();
     setBusy(true);
-    setDone(false);
-    window.setTimeout(() => {
-      setBusy(false);
-      setDone(true);
-    }, 600);
+    window.setTimeout(() => router.push("/feed"), 500);
   }
 
   return (
@@ -92,8 +73,6 @@ export function LoginForm() {
             leading={looksLikePhone ? <Smartphone /> : <Mail />}
             value={login}
             onChange={(e) => setLogin(e.target.value)}
-            onBlur={() => errors.login && validate()}
-            error={errors.login}
           />
         </div>
         <div {...rise(2)}>
@@ -104,8 +83,6 @@ export function LoginForm() {
             leading={<Lock />}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            onBlur={() => errors.password && validate()}
-            error={errors.password}
           />
         </div>
         <div
@@ -120,7 +97,6 @@ export function LoginForm() {
             Forgot password?
           </Link>
         </div>
-        {done && <NotConnected action="log in" path="/login" />}
         <div {...rise(4)}>
           <button
             type="submit"
@@ -131,7 +107,7 @@ export function LoginForm() {
             {busy ? (
               <>
                 <LoaderCircle aria-hidden className="size-5 animate-spin" />{" "}
-                Checking…
+                Signing in…
               </>
             ) : (
               "Log in"

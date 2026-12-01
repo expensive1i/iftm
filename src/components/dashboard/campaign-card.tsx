@@ -1,0 +1,110 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { Avatar } from "@/components/dashboard/avatar";
+import { StatusBadge } from "@/components/dashboard/ui";
+import { HeartIcon, NearMeIcon } from "@/components/icons";
+import { naira, type Campaign } from "@/lib/dashboard/campaigns";
+
+const count = (n: number) =>
+  n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
+
+/*
+ * A campaign as a card: white, with a hairline border. The cover photo
+ * sits inside it (a little white space around it), the status pinned on it; then the category and place, the
+ * title, two lines of the story, the money (budget, % spent and a slim
+ * bar), and a footer under a fine line with who started it, when, and how
+ * many people support it. The whole card opens the campaign.
+ */
+export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
+  const pct =
+    c.budget && c.spent !== undefined
+      ? Math.min(100, Math.round((c.spent / c.budget) * 100))
+      : null;
+
+  return (
+    <Link
+      href={`/campaigns/${c.id}`}
+      className="flex h-full flex-col overflow-hidden rounded-[7px] border border-(--line) bg-(--card)"
+    >
+      <div className="relative m-3 mb-0 aspect-[16/9] shrink-0 overflow-hidden rounded-[5px] bg-(--subtle)">
+        {c.cover && (
+          <Image
+            src={c.cover}
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 360px, 45vw"
+            unoptimized={c.cover.startsWith("blob:")}
+            className="object-cover"
+          />
+        )}
+        <span className="absolute top-3 left-3">
+          <StatusBadge status={c.status} />
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col p-5">
+        <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+          <span className="truncate">{c.category}</span>
+          <span aria-hidden>·</span>
+          <NearMeIcon className="size-3.5 shrink-0" />
+          <span className="truncate">
+            {c.lga}, {c.state}
+          </span>
+        </p>
+        <h3 className="mt-2 line-clamp-2 text-base leading-snug font-semibold text-foreground">
+          {c.title}
+        </h3>
+        <p className="mt-1.5 line-clamp-2 text-sm text-foreground/65">
+          {c.excerpt}
+        </p>
+
+        {c.budget !== undefined && (
+          <div className="mt-4">
+            <div className="flex items-baseline justify-between text-xs text-muted">
+              <span>
+                <span className="text-sm font-semibold text-foreground">
+                  {naira(c.budget)}
+                </span>{" "}
+                budget
+              </span>
+              {pct !== null && <span>{pct}% spent</span>}
+            </div>
+            {pct !== null && (
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-(--subtle)">
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="flex-1" />
+        <div className="mt-5 flex items-center gap-2 border-t border-(--line) pt-4 text-xs text-muted">
+          <Avatar person={c.author} size="xs" />
+          <span className="truncate font-semibold text-foreground">
+            {c.author.name}
+          </span>
+          <span aria-hidden>·</span>
+          <span className="shrink-0">{c.time}</span>
+          <span className="ml-auto flex shrink-0 items-center gap-1">
+            <HeartIcon className="size-3.5" />
+            {count(c.likes)}
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/** Campaign cards in a grid: two across when there's room, else one. */
+export function CampaignGrid({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container">
+      <div className="grid gap-4 @2xl:grid-cols-2">{children}</div>
+    </div>
+  );
+}

@@ -46,6 +46,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      // The dashboard may add class="dark" before React loads.
+      suppressHydrationWarning
       className={`${inter.variable} ${montserrat.variable} ${geistMono.variable}`}
     >
       <body className="flex min-h-dvh flex-col">{children}</body>
