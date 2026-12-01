@@ -47,7 +47,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </p>
       </div>
 
-      <div className="hidden lg:sticky lg:top-3 lg:block lg:h-[calc(100dvh-1.5rem)]">
+      <div className="hidden min-w-0 lg:sticky lg:top-3 lg:block lg:h-[calc(100dvh-1.5rem)]">
         <AuthShowcase />
       </div>
     </div>
