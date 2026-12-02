@@ -9,11 +9,11 @@ import { Avatar, Name } from "@/components/dashboard/avatar";
 import {
   CampaignsIcon,
   GroupsIcon,
-  MenuIcon,
   HomeIcon,
   MessagesIcon,
   NotificationsIcon,
   OrganizationsIcon,
+  PlusIcon,
   SearchIcon,
   SavedIcon,
   SidebarIcon,
@@ -72,13 +72,10 @@ const NAV: {
 ];
 
 /* The pages in the phone tab bar; the rest are in the menu. */
-const MOBILE_TABS = [
-  "/feed",
-  "/trends",
-  "/campaigns",
-  "/groups",
-  "/organizations",
-];
+/* The phone tab bar: two pages, the round "+" (new campaign), two pages.
+   The rest are in the menu. */
+const MOBILE_LEFT = ["/feed", "/trends"];
+const MOBILE_RIGHT = ["/campaigns", "/groups"];
 
 const EASE = "duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
@@ -353,17 +350,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         {/* Top bar: a wide search in the centre; on the right the theme
             switch, Messages, Notifications and you. */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-end bg-(--chrome) px-3">
-          {/* Phones and tablets: the menu button and the logo mark. */}
-          <div className="mr-auto flex items-center gap-1 lg:hidden">
-            <button
-              type="button"
-              onClick={() => setDrawer(true)}
-              aria-label="Open menu"
-              aria-expanded={drawer}
-              className="grid size-9 place-items-center rounded-[7px] text-foreground/70 hover:bg-(--hover)"
-            >
-              <MenuIcon className="size-5" />
-            </button>
+          {/* Phones and tablets: the logo mark (the bottom bar and your
+              profile take you everywhere, so there's no menu button). */}
+          <div className="mr-auto flex items-center gap-1 pl-1 lg:hidden">
             <Link href="/feed" aria-label="Follow The Money home">
               <Image
                 src="/brand/ftm-mark.png"
@@ -426,35 +415,38 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="pb-16 lg:pb-0">{children}</div>
+        <div className="pb-20 lg:pb-0">{children}</div>
       </div>
 
       <SearchModal open={searching} onClose={() => setSearching(false)} />
 
-      {/* Phones and tablets: the main pages as a tab bar at the bottom. */}
+      {/* Phones and tablets: the main pages as a tab bar at the bottom, with
+          a round red "+" in the centre to start a campaign. */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 flex h-14 items-stretch justify-around border-t border-(--line) bg-(--chrome) lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-center gap-1 border-t border-(--line) bg-(--chrome) px-3 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        {NAV.filter((n) => MOBILE_TABS.includes(n.href)).map(
-          ({ href, label, icon: Glyph }) => {
-            const on = active(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={on ? "page" : undefined}
-                className={cn(
-                  "flex flex-1 flex-col items-center justify-center gap-0.5 text-[0.625rem]",
-                  on ? "font-semibold text-primary" : "text-foreground/55",
-                )}
-              >
-                <Glyph active={on} className="size-5" />
-                {label}
-              </Link>
-            );
-          },
-        )}
+        {MOBILE_LEFT.map((h) => (
+          <TabLink
+            key={h}
+            item={NAV.find((n) => n.href === h)!}
+            on={active(h)}
+          />
+        ))}
+        <Link
+          href="/campaigns/new"
+          aria-label="New campaign"
+          className="mx-1 grid size-12 shrink-0 -translate-y-2 place-items-center rounded-full bg-primary text-white shadow-[0_6px_16px_-4px_rgb(211_0_15/0.55)] ring-4 ring-(--chrome) transition-transform active:scale-95"
+        >
+          <PlusIcon className="size-6" />
+        </Link>
+        {MOBILE_RIGHT.map((h) => (
+          <TabLink
+            key={h}
+            item={NAV.find((n) => n.href === h)!}
+            on={active(h)}
+          />
+        ))}
       </nav>
     </div>
   );
@@ -577,5 +569,28 @@ function FoldButton({
         <SidebarIcon collapsed={collapsed} className="size-5" />
       </button>
     </Tip>
+  );
+}
+
+/** One page in the phone tab bar: its icon over its name. */
+function TabLink({
+  item: { href, label, icon: Glyph },
+  on,
+}: {
+  item: (typeof NAV)[number];
+  on: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={on ? "page" : undefined}
+      className={cn(
+        "flex w-[4.5rem] flex-col items-center justify-center gap-1 text-[0.6875rem]",
+        on ? "font-semibold text-primary" : "text-foreground/60",
+      )}
+    >
+      <Glyph active={on} className="size-6" />
+      {label}
+    </Link>
   );
 }
