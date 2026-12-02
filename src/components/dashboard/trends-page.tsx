@@ -5,18 +5,23 @@ import Link from "next/link";
 import { useState } from "react";
 
 import {
+  FilterMenu,
   FilterSelect,
+  Labelled,
   PageGrid,
   PageIntro,
   Panel,
+  Segmented,
+  Toolbar,
 } from "@/components/dashboard/ui";
 import { campaigns, trends, type Trend } from "@/lib/dashboard/campaigns";
 
 /*
  * Trends in Nigeria: the hashtags people are posting about this week,
  * ranked, each with its topic and state, a small line of the last seven
- * days, and how many posts. Narrow by topic with the dropdown. On the side, the campaigns
- * with the most support.
+ * days, and how many posts. A toolbar card searches hashtags, and its
+ * Filters panel narrows to rising ones, a topic or a state. On the side,
+ * the campaigns with the most support.
  */
 const TOPICS = [
   "Politics",
@@ -27,13 +32,80 @@ const TOPICS = [
   "Petition",
 ] as const;
 
+const STATE_OPTIONS = [
+  ...new Set(trends.map((t) => t.state).filter((x): x is string => !!x)),
+].sort();
+
 export function TrendsPage() {
+  const [q, setQ] = useState("");
+  const [rising, setRising] = useState(false);
   const [topic, setTopic] = useState("");
-  const list = trends.filter((t) => !topic || t.category === topic);
+  const [state, setState] = useState("");
+  const term = q.trim().toLowerCase().replace(/^#/, "");
+
+  const list = trends.filter(
+    (t) =>
+      (!term || t.tag.toLowerCase().includes(term)) &&
+      (!rising || t.week[6] > t.week[0]) &&
+      (!topic || t.category === topic) &&
+      (!state || t.state === state),
+  );
   const top = [...campaigns].sort((a, b) => b.likes - a.likes).slice(0, 4);
+  const active = [rising, topic, state].filter(Boolean).length;
 
   return (
     <PageGrid
+      top={
+        <>
+          <PageIntro
+            title="Trends"
+            description="What people across Nigeria are tracking this week."
+          />
+          <Toolbar
+            value={q}
+            onChange={setQ}
+            placeholder="Search hashtags"
+            filters={
+              <FilterMenu
+                active={active}
+                results={`${list.length} ${list.length === 1 ? "trend" : "trends"}`}
+                onClear={() => {
+                  setRising(false);
+                  setTopic("");
+                  setState("");
+                }}
+              >
+                <Segmented
+                  label="Show"
+                  options={["All", "Rising"]}
+                  value={rising ? "Rising" : "All"}
+                  onChange={(v) => setRising(v === "Rising")}
+                />
+                <Labelled label="Topic">
+                  <FilterSelect
+                    label="Topic"
+                    allLabel="All topics"
+                    value={topic}
+                    onChange={setTopic}
+                    options={TOPICS}
+                    className="w-full"
+                  />
+                </Labelled>
+                <Labelled label="State">
+                  <FilterSelect
+                    label="State"
+                    allLabel="All states"
+                    value={state}
+                    onChange={setState}
+                    options={STATE_OPTIONS}
+                    className="w-full"
+                  />
+                </Labelled>
+              </FilterMenu>
+            }
+          />
+        </>
+      }
       aside={
         <Panel>
           <h2 className="text-[0.9375rem] font-semibold text-foreground">
@@ -72,25 +144,13 @@ export function TrendsPage() {
         </Panel>
       }
     >
-      <PageIntro
-        title="Trends"
-        description="What people across Nigeria are tracking this week."
-      />
-
       <Panel className="p-2">
-        <div className="flex items-center justify-between gap-4 px-4 pt-3 pb-2">
-          <h2 className="text-[0.9375rem] font-semibold text-foreground">
-            Trending in Nigeria
-          </h2>
-          <FilterSelect
-            filled
-            label="Topics"
-            value={topic}
-            onChange={setTopic}
-            options={TOPICS}
-            className="w-56"
-          />
-        </div>
+        <h2 className="px-4 pt-3 pb-2 text-[0.9375rem] font-semibold text-foreground">
+          Trending in Nigeria
+          <span className="ml-2 text-xs font-normal text-muted">
+            {list.length} {list.length === 1 ? "trend" : "trends"}
+          </span>
+        </h2>
         <ol>
           {list.map((t) => (
             <TrendRow key={t.tag} trend={t} rank={trends.indexOf(t) + 1} />
@@ -98,7 +158,7 @@ export function TrendsPage() {
         </ol>
         {list.length === 0 && (
           <p className="px-4 py-10 text-center text-sm text-muted">
-            Nothing trending in this topic yet.
+            No trends match. Try other filters.
           </p>
         )}
       </Panel>

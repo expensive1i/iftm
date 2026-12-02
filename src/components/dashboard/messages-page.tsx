@@ -77,7 +77,7 @@ export function MessagesPage() {
   };
 
   return (
-    <div className="px-3 pt-3 pb-3">
+    <div className="px-3 pt-5 pb-3">
       <h1 className="mb-3 border-b border-(--line) pb-3 text-base font-semibold text-foreground">
         Messages
       </h1>
@@ -264,7 +264,7 @@ export function MessagesPage() {
               onChange={(e) => setDraft(e.target.value)}
               placeholder={`Message ${open.with.name.split(" ")[0]}…`}
               aria-label="Write a message"
-              className="h-11 flex-1 rounded-full bg-(--card) px-4 text-sm ring-1 ring-foreground/12 outline-none placeholder:text-muted focus:ring-primary"
+              className="h-11 flex-1 rounded-full border border-(--field-line) bg-(--card) px-4 text-sm outline-none placeholder:text-muted focus:ring-primary"
             />
             <button
               type="submit"

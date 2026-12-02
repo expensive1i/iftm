@@ -88,7 +88,7 @@ export function PostCard({ post }: { post: Post }) {
         <p
           ref={measure}
           className={cn(
-            "mt-1 text-sm/6 text-foreground/75",
+            "mt-1 text-justify text-sm/6 text-pretty [hyphens:auto] text-foreground/75 [text-justify:inter-word]",
             !more && "line-clamp-3",
           )}
         >
@@ -132,7 +132,7 @@ export function PostCard({ post }: { post: Post }) {
       )}
 
       {/* Actions */}
-      <footer className="mt-3 -mb-1 -ml-2 flex items-center gap-0.5">
+      <footer className="mt-3 -mb-1 flex items-center gap-0.5 border-t border-(--line) pt-1.5 [&>*:first-child]:-ml-2">
         <Action
           onClick={() => setLiked((l) => !l)}
           pressed={liked}
@@ -204,7 +204,7 @@ export function PostCard({ post }: { post: Post }) {
             <input
               placeholder="Add a comment…"
               aria-label="Add a comment"
-              className="h-10 flex-1 rounded-full bg-(--card) px-4 text-sm ring-1 ring-foreground/12 outline-none focus:ring-primary"
+              className="h-10 flex-1 rounded-full border border-(--field-line) bg-(--card) px-4 text-sm outline-none focus:ring-primary"
             />
           </form>
         </div>

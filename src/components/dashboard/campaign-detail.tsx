@@ -47,7 +47,7 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-3 pb-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-5 pb-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-3">
         <nav
           aria-label="Breadcrumb"
@@ -158,7 +158,7 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
             <input
               placeholder="Add an update or a comment…"
               aria-label="Add a comment"
-              className="h-11 flex-1 rounded-[7px] bg-(--card) px-4 text-sm ring-1 ring-foreground/12 outline-none placeholder:text-muted focus:ring-primary"
+              className="h-11 flex-1 rounded-[7px] border border-(--field-line) bg-(--card) px-4 text-sm outline-none placeholder:text-muted focus:ring-primary"
             />
           </form>
           {c.comments.length === 0 ? (

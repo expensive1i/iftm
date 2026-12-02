@@ -7,9 +7,10 @@ import {
   Empty,
   PageGrid,
   PageIntro,
+  Toolbar,
   Panel,
-  ExpandingSearch,
 } from "@/components/dashboard/ui";
+import { VerifiedIcon } from "@/components/icons";
 import { organizations, type Organization } from "@/lib/dashboard/campaigns";
 import { cn } from "@/lib/utils";
 
@@ -32,13 +33,12 @@ export function OrganizationsPage() {
       <PageIntro
         title="Organizations"
         description="Groups following the money with you, from community networks to national NGOs."
-        action={
-          <ExpandingSearch
-            value={q}
-            onChange={setQ}
-            placeholder="Find by name, type or place"
-          />
-        }
+      />
+
+      <Toolbar
+        value={q}
+        onChange={setQ}
+        placeholder="Find an organisation by name, type or place"
       />
       {list.length > 0 ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -109,17 +109,7 @@ export function OrgMark({
       {initials}
       {org.verified && (
         <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-(--card)">
-          <svg viewBox="0 0 16 16" className="size-4 text-primary">
-            <circle cx="8" cy="8" r="7" fill="currentColor" />
-            <path
-              d="m5.2 8.2 1.9 1.9 3.8-4"
-              fill="none"
-              stroke="#fff"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <VerifiedIcon className="size-4 text-[#1D9BF0]" />
         </span>
       )}
     </span>

@@ -11,15 +11,15 @@ import { FollowButton } from "@/components/dashboard/follow-button";
 import { OrgMark } from "@/components/dashboard/organizations-page";
 import {
   Empty,
+  FilterMenu,
   FilterSelect,
-  FiltersHead,
-  MobileFilters,
   Labelled,
   PageGrid,
   PageIntro,
   Panel,
-  ExpandingSearch,
   SearchSelect,
+  Segmented,
+  Toolbar,
 } from "@/components/dashboard/ui";
 import {
   CATEGORIES,
@@ -30,14 +30,14 @@ import {
 } from "@/lib/dashboard/campaigns";
 import { me, people } from "@/lib/dashboard/sample";
 import { takePendingSearch } from "@/lib/dashboard/search";
-import { cn } from "@/lib/utils";
 
 /*
- * Discover: search in the page header; the results, with a count, in the
- * main column; and the filters in the side column (what you're looking
- * for, state, status, and the project list with counts, click to filter).
+ * Discover: a header with a search (grows when clicked) and a Filters
+ * button (a clean panel: campaigns or people, state, status, project
+ * category); then the results, with a count, across the full width.
  */
 const PEOPLE = "People & organisations";
+const LOOKING = ["Campaigns", "People"] as const;
 
 export function DiscoverPage() {
   // "" = campaigns, or PEOPLE
@@ -71,29 +71,41 @@ export function DiscoverPage() {
       !term || `${o.name} ${o.type} ${o.place}`.toLowerCase().includes(term),
   );
 
-  const clearFilters = () => {
-    setView("");
-    setState("");
-    setStatus("");
-    setCategory("");
-  };
+  const active = [view, state, status, category].filter(Boolean).length;
+  const results = view
+    ? `${persons.length + orgs.length} results`
+    : `${found.length} ${found.length === 1 ? "campaign" : "campaigns"}`;
 
-  // The filter controls, shown in the side card on wide screens and in
-  // the folding Filters row on phones.
-  const filterControls = (
-    <>
-          <div className="mt-4 space-y-4">
-            <Labelled label="Looking for">
-              <FilterSelect
-                filled
-                label="Looking for"
-                allLabel="Campaigns"
-                value={view}
-                onChange={setView}
-                options={[PEOPLE]}
-                className="w-full"
-              />
-            </Labelled>
+  return (
+    <PageGrid>
+      <PageIntro
+        title="Discover"
+        description="Find campaigns, trackers and organisations near you."
+      />
+
+      <Toolbar
+        value={q}
+        onChange={setQ}
+        placeholder={
+          view ? "Search people and organisations" : "Search campaigns"
+        }
+        filters={
+          <FilterMenu
+            active={active}
+            results={results}
+            onClear={() => {
+              setView("");
+              setState("");
+              setStatus("");
+              setCategory("");
+            }}
+          >
+            <Segmented
+              label="Looking for"
+              options={LOOKING}
+              value={view ? "People" : "Campaigns"}
+              onChange={(v) => setView(v === "People" ? PEOPLE : "")}
+            />
             {!view && (
               <>
                 <Labelled label="State">
@@ -108,81 +120,29 @@ export function DiscoverPage() {
                 </Labelled>
                 <Labelled label="Status">
                   <FilterSelect
-                    filled
                     label="Status"
                     allLabel="All statuses"
                     value={status}
                     onChange={setStatus}
                     options={STATUSES}
                     className="w-full"
+                    filled
+                  />
+                </Labelled>
+                <Labelled label="Project category">
+                  <FilterSelect
+                    label="Category"
+                    allLabel="All categories"
+                    value={category}
+                    onChange={setCategory}
+                    options={CATEGORIES}
+                    className="w-full"
+                    filled
                   />
                 </Labelled>
               </>
             )}
-          </div>
-
-          {!view && (
-            <div className="mt-5 border-t border-(--line) pt-4">
-              <p className="px-1 text-xs font-semibold text-foreground/70">
-                Project
-              </p>
-              <ul className="mt-2 space-y-0.5">
-                {CATEGORIES.map((cat) => {
-                  const n = campaigns.filter((c) => c.category === cat).length;
-                  const on = category === cat;
-                  return (
-                    <li key={cat}>
-                      <button
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setCategory(on ? "" : cat)}
-                        className={cn(
-                          "flex h-9 w-full items-center rounded-[7px] px-3 text-left text-sm transition-colors",
-                          on
-                            ? "bg-(--tint) font-semibold text-primary"
-                            : "text-foreground/75 hover:bg-(--hover)",
-                        )}
-                      >
-                        {cat}
-                        <span className="ml-auto text-xs text-muted">{n}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-    </>
-  );
-
-  return (
-    <PageGrid
-      asideOnPhones={false}
-      aside={
-        <Panel>
-            <FiltersHead
-              active={[view, state, status, category].filter(Boolean).length > 0}
-              onClear={clearFilters}
-            />
-            {filterControls}
-          </Panel>
-      }
-    >
-      <PageIntro
-        title="Discover"
-        description="Find campaigns, trackers and organisations near you."
-        action={
-          <ExpandingSearch
-            value={q}
-            onChange={setQ}
-            placeholder={
-              view ? "Search people and organisations" : "Search campaigns"
-            }
-          />
-
-      <MobileFilters active={[view, state, status, category].filter(Boolean).length} onClear={clearFilters}>
-        {filterControls}
-      </MobileFilters>
+          </FilterMenu>
         }
       />
 

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
@@ -25,12 +25,12 @@ import {
   setSidebarCollapsed,
   useSidebarCollapsed,
 } from "@/components/dashboard/sidebar-state";
+import { SearchModal } from "@/components/dashboard/search-modal";
 import {
   ThemeToggle,
   useDashboardTheme,
 } from "@/components/dashboard/theme-toggle";
 import { unreadMessages, unreadNotifications } from "@/lib/dashboard/inbox";
-import { setPendingSearch } from "@/lib/dashboard/search";
 import { groups, me, profile } from "@/lib/dashboard/sample";
 import { cn } from "@/lib/utils";
 
@@ -89,12 +89,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const folded = collapsed && !drawer;
   useDashboardTheme();
 
-  // Ctrl/⌘ + B folds and unfolds the sidebar, as in most desktop apps.
+  // The search window (opened from the top bar or Ctrl/⌘ + K).
+  const [searching, setSearching] = useState(false);
+
+  // Ctrl/⌘ + B folds and unfolds the sidebar, as in most desktop apps;
+  // Ctrl/⌘ + K opens the search.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
         setSidebarCollapsed(!collapsed);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearching(true);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -113,7 +121,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           type="button"
           aria-label="Close menu"
           onClick={() => setDrawer(false)}
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[6px] lg:hidden"
         />
       )}
 
@@ -366,16 +374,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               main column; never wide enough to touch the logo on the left
               or the buttons on the right. */}
           <div className="fixed top-3.5 left-1/2 z-50 hidden w-[min(44rem,calc(100vw-36rem))] -translate-x-1/2 lg:block">
-            <HeaderSearch />
+            <HeaderSearch onOpen={() => setSearching(true)} />
           </div>
           <div className="flex items-center justify-end gap-1.5">
-            <Link
-              href="/discover"
+            <button
+              type="button"
+              onClick={() => setSearching(true)}
               aria-label="Search"
               className="grid size-9 place-items-center rounded-[7px] text-foreground/60 hover:bg-(--hover) hover:text-foreground lg:hidden"
             >
               <SearchIcon className="size-[1.125rem]" />
-            </Link>
+            </button>
             <ThemeToggle />
             <HeaderItem
               href="/messages"
@@ -413,8 +422,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="relative z-10 pb-16 lg:pb-0">{children}</div>
+        <div className="pb-16 lg:pb-0">{children}</div>
       </div>
+
+      <SearchModal open={searching} onClose={() => setSearching(false)} />
 
       {/* Phones and tablets: the main pages as a tab bar at the bottom. */}
       <nav
@@ -521,32 +532,23 @@ function HeaderItem({
 }
 
 /**
- * The top bar's search: one slim box in the middle. Enter takes you to
- * Discover with your words already in its search.
+ * The top bar's search: it looks like a slim search box, but it's a
+ * button that opens the search window (no typing in the bar itself).
  */
-function HeaderSearch() {
-  const router = useRouter();
-  const [q, setQ] = useState("");
+function HeaderSearch({ onOpen }: { onOpen: () => void }) {
   return (
-    <form
-      role="search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        setPendingSearch(q.trim());
-        router.push("/discover");
-      }}
-      className="relative w-full"
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label="Search campaigns, people, groups"
+      className="flex h-10 w-full items-center gap-2.5 rounded-full border border-(--field-line) bg-(--card) pr-2 pl-3.5 text-left text-[0.8125rem] text-foreground/45 transition-colors hover:border-foreground/25"
     >
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-foreground/45" />
-      <input
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Search campaigns, people, groups"
-        aria-label="Search"
-        className="h-9 w-full rounded-full bg-(--hover) pr-4 pl-10 text-[0.8125rem] outline-none placeholder:text-foreground/45 focus:bg-(--card) focus:shadow-[0_0_0_1.5px_var(--primary)]"
-      />
-    </form>
+      <SearchIcon className="size-4 shrink-0" />
+      <span className="flex-1 truncate">Search campaigns, people, groups</span>
+      <kbd className="rounded-[5px] border border-(--field-line) px-1.5 py-0.5 font-sans text-[0.6875rem] text-muted">
+        Ctrl K
+      </kbd>
+    </button>
   );
 }
 

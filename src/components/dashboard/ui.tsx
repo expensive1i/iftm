@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { ChevronDownIcon, SearchIcon } from "@/components/icons";
+import { ChevronDownIcon, FilterIcon, SearchIcon } from "@/components/icons";
 import type { CampaignStatus } from "@/lib/dashboard/campaigns";
 import { cn } from "@/lib/utils";
 
@@ -25,19 +25,24 @@ export function PageGrid({
   children,
   aside,
   asideOnPhones = true,
+  top,
 }: {
   children: ReactNode;
   aside?: ReactNode;
   /** Show the side column (below the page) on phones and tablets too. */
   asideOnPhones?: boolean;
+  /** A full-width row above both columns (page header, search, filters),
+      so the side column starts level with the content. */
+  top?: ReactNode;
 }) {
   return (
     <div
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-3 pb-6",
+        "grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-5 pb-6",
         aside && "lg:grid-cols-[minmax(0,1fr)_20rem]",
       )}
     >
+      {top && <div className="min-w-0 space-y-3 lg:col-span-full">{top}</div>}
       <div className="min-w-0 space-y-3">{children}</div>
       {aside && (
         <aside className={cn(!asideOnPhones && "hidden lg:block")}>
@@ -217,13 +222,12 @@ export function SearchBox({
   onChange,
   placeholder,
   className,
-  filled,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
   className?: string;
-  /** Light grey fill, for use inside a white card. */
+  /** Kept for older call sites; fields are now always white with a border. */
   filled?: boolean;
 }) {
   return (
@@ -236,8 +240,8 @@ export function SearchBox({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={cn(
-          "h-9 w-full rounded-[7px] pr-4 pl-9 text-[0.8125rem] outline-none placeholder:text-muted focus:shadow-[0_0_0_1.5px_var(--primary)]",
-          filled ? "bg-(--hover)" : "bg-(--card)",
+          "h-10 w-full rounded-[7px] pr-4 pl-9 text-[0.8125rem] outline-none placeholder:text-muted focus:shadow-[0_0_0_1.5px_var(--primary)]",
+          "border border-(--field-line) bg-(--card)",
         )}
       />
     </label>
@@ -252,7 +256,6 @@ export function FilterSelect({
   onChange,
   options,
   className,
-  filled,
 }: {
   label: string;
   /** The "no filter" choice; defaults to "All <label>". Shown in the box
@@ -262,7 +265,7 @@ export function FilterSelect({
   onChange: (v: string) => void;
   options: readonly string[];
   className?: string;
-  /** Light grey fill, for use inside a white card. */
+  /** Kept for older call sites; fields are now always white with a border. */
   filled?: boolean;
 }) {
   return (
@@ -273,8 +276,8 @@ export function FilterSelect({
       <Select.Trigger
         aria-label={label}
         className={cn(
-          "inline-flex h-9 min-w-0 items-center justify-between gap-2 rounded-[7px] pr-3 pl-3.5 text-left text-[0.8125rem] outline-none focus-visible:shadow-[0_0_0_1.5px_var(--primary)] data-[state=open]:shadow-[0_0_0_1.5px_var(--primary)]",
-          filled ? "bg-(--hover)" : "bg-(--card)",
+          "inline-flex h-10 min-w-0 items-center justify-between gap-2 rounded-[7px] pr-3 pl-3.5 text-left text-[0.8125rem] outline-none focus-visible:shadow-[0_0_0_1.5px_var(--primary)] data-[state=open]:shadow-[0_0_0_1.5px_var(--primary)]",
+          "border border-(--field-line) bg-(--card)",
           value ? "text-foreground" : "text-muted",
           className,
         )}
@@ -290,7 +293,7 @@ export function FilterSelect({
         <Select.Content
           position="popper"
           sideOffset={6}
-          className="z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[7px] bg-(--card) shadow-[0_12px_32px_rgb(0_0_0/0.12)] ring-1 ring-foreground/8"
+          className="z-[70] max-h-72 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-[7px] bg-(--card) shadow-[0_12px_32px_rgb(0_0_0/0.12)] ring-1 ring-foreground/8"
         >
           <Select.Viewport className="p-1">
             {["__all", ...options].map((o) => (
@@ -395,7 +398,6 @@ export function SearchSelect({
   onChange,
   options,
   className,
-  filled,
 }: {
   label: string;
   /** The "no filter" choice; defaults to "All <label>". */
@@ -404,7 +406,7 @@ export function SearchSelect({
   onChange: (v: string) => void;
   options: readonly string[];
   className?: string;
-  /** Light grey fill, for use inside a white card. */
+  /** Kept for older call sites; fields are now always white with a border. */
   filled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -448,8 +450,8 @@ export function SearchSelect({
         aria-label={label}
         onClick={toggle}
         className={cn(
-          "inline-flex h-9 w-full items-center justify-between gap-2 rounded-[7px] pr-3 pl-3.5 text-left text-[0.8125rem] outline-none focus-visible:shadow-[0_0_0_1.5px_var(--primary)]",
-          filled ? "bg-(--hover)" : "bg-(--card)",
+          "inline-flex h-10 w-full items-center justify-between gap-2 rounded-[7px] pr-3 pl-3.5 text-left text-[0.8125rem] outline-none focus-visible:shadow-[0_0_0_1.5px_var(--primary)]",
+          "border border-(--field-line) bg-(--card)",
           open && "shadow-[0_0_0_1.5px_var(--primary)]",
           value ? "text-foreground" : "text-muted",
         )}
@@ -553,7 +555,7 @@ export function ExpandingSearch({
     <div
       onClick={() => input.current?.focus()}
       className={cn(
-        "relative h-9 cursor-text overflow-hidden rounded-[7px] bg-(--card) transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "relative h-10 cursor-text overflow-hidden rounded-[7px] border border-(--field-line) bg-(--card) transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
         open
           ? cn(width, "ring-primary")
           : "w-9 ring-(--line) hover:ring-foreground/25",
@@ -666,5 +668,250 @@ export function MobileFilters({
         )}
       </div>
     </details>
+  );
+}
+
+/**
+ * An advanced filter: a "Filters" button (with a count when any are on)
+ * that opens a clean panel of filter groups, with "Clear all" and a "Show
+ * N results" button. A dropdown panel on wide screens, a bottom sheet on
+ * phones. Closes on outside click or Esc.
+ */
+export function FilterMenu({
+  active,
+  onClear,
+  results,
+  children,
+}: {
+  active: number;
+  onClear: () => void;
+  /** e.g. "6 campaigns", for the "Show 6 campaigns" button. */
+  results: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", off);
+    window.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", off);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className={cn(
+          "inline-flex h-10 items-center gap-2 rounded-[7px] px-3.5 text-[0.8125rem] font-semibold transition-colors",
+          open || active
+            ? "bg-(--pill) text-(--ink-accent)"
+            : "border border-(--field-line) bg-(--card) text-foreground/75 hover:text-foreground",
+        )}
+      >
+        <FilterIcon className="size-4" />
+        Filters
+        {active > 0 && (
+          <span className="grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold text-white">
+            {active}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <>
+          {/* Phones: dim the page behind the sheet. */}
+          <div
+            aria-hidden
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-[55] bg-black/35 backdrop-blur-[6px] sm:hidden"
+          />
+          <div
+            role="dialog"
+            aria-label="Filters"
+            className="fixed inset-x-0 bottom-0 z-[60] flex max-h-[85dvh] flex-col rounded-t-[18px] bg-(--card) pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_40px_rgb(0_0_0/0.2)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:bottom-auto sm:mt-2 sm:max-h-none sm:w-[19rem] sm:rounded-[10px] sm:pb-0 sm:shadow-[0_16px_48px_rgb(0_0_0/0.14)] sm:ring-1 sm:ring-(--line)"
+          >
+            <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-foreground/15 sm:hidden" />
+            <div className="flex items-center justify-between px-4 pt-3 pb-2">
+              <p className="text-[0.9375rem] font-semibold text-foreground">
+                Filters
+              </p>
+              {active > 0 && (
+                <button
+                  type="button"
+                  onClick={onClear}
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pt-1 pb-4 sm:overflow-visible">
+              {children}
+            </div>
+            <div className="border-t border-(--line) p-3">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="h-10 w-full rounded-full bg-primary text-[0.8125rem] font-semibold text-white transition-colors hover:bg-primary-hover"
+              >
+                Show {results}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * One filter group as clickable chips (pick one; click again to clear),
+ * with an optional coloured dot per option.
+ */
+export function ChipGroup({
+  label,
+  options,
+  value,
+  onChange,
+  dots,
+  counts,
+}: {
+  label: string;
+  options: readonly string[];
+  value: string;
+  onChange: (v: string) => void;
+  dots?: Record<string, string>;
+  counts?: Record<string, number>;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-xs font-semibold text-foreground/70">
+        {label}
+      </legend>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((o) => {
+          const on = value === o;
+          return (
+            <button
+              key={o}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(on ? "" : o)}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs transition-colors",
+                on
+                  ? "bg-primary font-semibold text-white"
+                  : "bg-(--hover) text-foreground/80 hover:text-foreground",
+              )}
+            >
+              {dots?.[o] && (
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    on ? "bg-white" : dots[o],
+                  )}
+                />
+              )}
+              {o}
+              {counts && (
+                <span className={cn(on ? "text-white/75" : "text-muted")}>
+                  {counts[o] ?? 0}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * The search-and-filter bar under a page header: one white card with a
+ * search box (taking the room) and, when given, the Filters button.
+ */
+export function Toolbar({
+  value,
+  onChange,
+  placeholder,
+  filters,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  filters?: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-2 rounded-[7px] bg-(--card) p-2">
+      <SearchBox
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        filled
+        className="min-w-0 flex-1"
+      />
+      {filters}
+    </div>
+  );
+}
+
+/** A two-way (or few-way) toggle, e.g. All / Mine, inside the filter panel. */
+export function Segmented({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly string[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div>
+      <p className="mb-1.5 px-1 text-xs font-semibold text-foreground/70">
+        {label}
+      </p>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="flex rounded-full bg-(--hover) p-1"
+      >
+        {options.map((o) => {
+          const on = o === value;
+          return (
+            <button
+              key={o}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange(o)}
+              className={cn(
+                "h-7 flex-1 rounded-full text-xs transition-colors",
+                on
+                  ? "bg-(--card) font-semibold text-foreground shadow-[0_1px_3px_rgb(0_0_0/0.12)]"
+                  : "text-foreground/60 hover:text-foreground",
+              )}
+            >
+              {o}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

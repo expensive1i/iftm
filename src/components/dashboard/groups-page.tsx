@@ -6,14 +6,23 @@ import { useState } from "react";
 
 import {
   Empty,
-  ExpandingSearch,
+  FilterMenu,
   FilterSelect,
+  Labelled,
   PageGrid,
   PageIntro,
+  Segmented,
   Stat,
+  Toolbar,
 } from "@/components/dashboard/ui";
 import { LockIcon, PlusIcon } from "@/components/icons";
-import { allGroups, type GroupDetail } from "@/lib/dashboard/campaigns";
+import {
+  CATEGORIES,
+  allGroups,
+  type GroupDetail,
+} from "@/lib/dashboard/campaigns";
+
+const TOPICS = ["General", ...CATEGORIES];
 import { cn } from "@/lib/utils";
 
 /*
@@ -24,10 +33,12 @@ import { cn } from "@/lib/utils";
 export function GroupsPage() {
   const [view, setView] = useState(""); // "" = all, or "My groups"
   const [q, setQ] = useState("");
+  const [topic, setTopic] = useState("");
   const term = q.trim().toLowerCase();
   const list = allGroups.filter(
     (g) =>
       (!view || g.joined) &&
+      (!topic || g.category === topic) &&
       (!term ||
         `${g.name} ${g.state} ${g.category} ${g.about}`
           .toLowerCase()
@@ -50,28 +61,47 @@ export function GroupsPage() {
           </>
         }
         action={
-          <div className="flex items-center gap-2">
-            <ExpandingSearch
-              value={q}
-              onChange={setQ}
-              placeholder="Search groups"
-            />
-            <FilterSelect
+          <Link
+            href="/groups/new"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
+          >
+            <PlusIcon className="size-4" />
+            Create group
+          </Link>
+        }
+      />
+
+      <Toolbar
+        value={q}
+        onChange={setQ}
+        placeholder="Search groups by name, state or topic"
+        filters={
+          <FilterMenu
+            active={[view, topic].filter(Boolean).length}
+            results={`${list.length} ${list.length === 1 ? "group" : "groups"}`}
+            onClear={() => {
+              setView("");
+              setTopic("");
+            }}
+          >
+            <Segmented
               label="Show"
-              allLabel="All groups"
-              value={view}
-              onChange={setView}
-              options={["My groups"]}
-              className="w-[8.5rem]"
+              options={["All groups", "My groups"]}
+              value={view || "All groups"}
+              onChange={(v) => setView(v === "My groups" ? v : "")}
             />
-            <Link
-              href="/groups/new"
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
-            >
-              <PlusIcon className="size-4" />
-              Create group
-            </Link>
-          </div>
+            <Labelled label="Topic">
+              <FilterSelect
+                label="Topic"
+                allLabel="All topics"
+                value={topic}
+                onChange={setTopic}
+                options={TOPICS}
+                className="w-full"
+                filled
+              />
+            </Labelled>
+          </FilterMenu>
         }
       />
 

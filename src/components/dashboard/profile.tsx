@@ -36,7 +36,7 @@ export function Profile() {
   const own = posts.filter((p) => p.author.handle === person.handle);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-3 pb-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-5 pb-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-3">
         {/* Header */}
         <section className="overflow-hidden rounded-[7px] bg-(--card)">

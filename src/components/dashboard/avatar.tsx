@@ -1,8 +1,7 @@
 import { createAvatar } from "@dicebear/core";
 import * as notionists from "@dicebear/notionists";
-import { CheckmarkBadge01Icon } from "@hugeicons/core-free-icons";
 
-import { Icon } from "@/components/dashboard/icon";
+import { VerifiedIcon } from "@/components/icons";
 import type { Person } from "@/lib/dashboard/sample";
 import { cn } from "@/lib/utils";
 
@@ -87,11 +86,11 @@ export function Name({
     <span className={cn("inline-flex items-center gap-1", className)}>
       {person.name}
       {person.verified && (
-        <Icon
-          icon={CheckmarkBadge01Icon}
-          label="Verified"
-          strokeWidth={2}
-          className="size-3.5 text-primary"
+        <VerifiedIcon
+          role="img"
+          aria-label="Verified"
+          aria-hidden={false}
+          className="size-4 shrink-0 text-[#1D9BF0]"
         />
       )}
     </span>

@@ -9,11 +9,12 @@ import {
   NearMeIcon,
   PhotoIcon,
   PlusIcon,
-  ShareIcon,
   type IconComponent,
 } from "@/components/icons";
 import { PostCard } from "@/components/dashboard/post-card";
+import { PostSheet } from "@/components/dashboard/post-sheet";
 import { me, people, posts } from "@/lib/dashboard/sample";
+import { cn } from "@/lib/utils";
 
 /*
  * The middle of the feed page: a titled row of trackers with new reports
@@ -24,6 +25,8 @@ import { me, people, posts } from "@/lib/dashboard/sample";
 
 export function Feed() {
   const [draft, setDraft] = useState("");
+  // Writing happens in Create post (a sheet on phones, a modal on desktop).
+  const [sheet, setSheet] = useState(false);
 
   return (
     <div className="space-y-3">
@@ -67,37 +70,59 @@ export function Feed() {
         </ul>
       </section>
 
-      {/* Composer: you, the box and Post on one row; the small tools
-          under it. */}
-      <section className="rounded-[7px] bg-(--card) px-4 py-3">
-        <div className="flex items-center gap-2.5">
-          <Avatar person={me} size="sm" />
-          <textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            rows={1}
-            placeholder="What did you find out today?"
-            aria-label="Write a post"
-            className="[field-sizing:content] max-h-40 min-h-9 flex-1 resize-none rounded-[18px] bg-(--hover) px-4 py-[0.4375rem] text-[0.8125rem] outline-none placeholder:text-foreground/45 focus:bg-(--card) focus:shadow-[0_0_0_1.5px_var(--primary)]"
-          />
+      {/* Composer, LinkedIn-style: you and a "Start a post" button (an
+          unfinished post shows as a Draft); then Photo, Location and
+          Campaign across the full width. Everything opens Create post. */}
+      <section className="rounded-[7px] bg-(--card) px-4 pt-3.5 pb-2">
+        <div className="flex items-center gap-3">
+          <Avatar person={me} size="md" />
           <button
             type="button"
-            disabled={!draft.trim()}
-            className="group inline-flex h-9 shrink-0 items-center gap-2.5 rounded-full bg-primary pr-1 pl-4 text-[0.8125rem] font-semibold text-white transition-colors hover:bg-primary-hover disabled:bg-primary/35"
+            onClick={() => setSheet(true)}
+            className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-(--field-line) bg-(--card) px-5 text-left text-sm transition-colors hover:bg-(--hover)"
           >
-            Post
-            {/* The send button, attached: a white circle with the plane. */}
-            <span className="grid size-7 place-items-center rounded-full bg-[#fff] text-primary transition-transform group-enabled:group-hover:translate-x-px group-disabled:text-primary/45">
-              <ShareIcon className="size-3.5" />
-            </span>
+            {draft.trim() ? (
+              <>
+                <span className="shrink-0 rounded-full bg-(--pill) px-2 py-0.5 text-[0.6875rem] font-semibold text-(--ink-accent)">
+                  Draft
+                </span>
+                <span className="truncate text-foreground">{draft.trim()}</span>
+              </>
+            ) : (
+              <span className="truncate font-medium text-foreground/50">
+                Start a post about public money…
+              </span>
+            )}
           </button>
         </div>
-        <div className="mt-1.5 flex items-center gap-0.5 pl-[2.625rem]">
-          <Tool icon={PhotoIcon} label="Photo" />
-          <Tool icon={NearMeIcon} label="Location" />
-          <Tool icon={CampaignsIcon} label="Campaign" />
+        <div className="mt-1.5 flex items-center gap-0.5 sm:gap-1 sm:pl-11">
+          <Tool
+            icon={PhotoIcon}
+            label="Photo"
+            tint="text-foreground/60"
+            onClick={() => setSheet(true)}
+          />
+          <Tool
+            icon={NearMeIcon}
+            label="Location"
+            tint="text-foreground/60"
+            onClick={() => setSheet(true)}
+          />
+          <Tool
+            icon={CampaignsIcon}
+            label="Campaign"
+            tint="text-foreground/60"
+            onClick={() => setSheet(true)}
+          />
         </div>
       </section>
+
+      <PostSheet
+        open={sheet}
+        onClose={() => setSheet(false)}
+        draft={draft}
+        setDraft={setDraft}
+      />
 
       {/* Posts */}
       <div className="space-y-3">
@@ -119,13 +144,24 @@ export function Feed() {
   );
 }
 
-function Tool({ icon: Glyph, label }: { icon: IconComponent; label: string }) {
+function Tool({
+  icon: Glyph,
+  label,
+  tint,
+  onClick,
+}: {
+  icon: IconComponent;
+  label: string;
+  tint: string;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
-      className="inline-flex h-7 items-center gap-1.5 rounded-full px-2 text-xs text-foreground/65 hover:bg-(--hover) hover:text-foreground"
+      onClick={onClick}
+      className="inline-flex h-9 items-center gap-1.5 rounded-[7px] px-2.5 text-[0.8125rem] font-medium text-foreground/70 transition-colors hover:bg-(--hover) hover:text-foreground"
     >
-      <Glyph className="size-4 text-(--ink-accent)" />
+      <Glyph className={cn("size-[1.125rem]", tint)} />
       {label}
     </button>
   );
