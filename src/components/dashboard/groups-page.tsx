@@ -56,6 +56,7 @@ export function GroupsPage() {
       />
 
       <Toolbar
+        filterCount={[view, topic].filter(Boolean).length}
         value={q}
         onChange={setQ}
         placeholder="Search groups by name, state or topic"

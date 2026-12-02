@@ -79,7 +79,7 @@ export function Feed() {
           <button
             type="button"
             onClick={() => setSheet(true)}
-            className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-(--field-line) bg-(--card) px-5 text-left text-sm transition-colors hover:bg-(--hover)"
+            className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-(--field-line) bg-(--card) pr-1.5 pl-4 text-left text-sm transition-colors hover:bg-(--hover)"
           >
             {draft.trim() ? (
               <>
@@ -89,10 +89,14 @@ export function Feed() {
                 <span className="truncate text-foreground">{draft.trim()}</span>
               </>
             ) : (
-              <span className="truncate font-medium text-foreground/50">
+              <span className="flex-1 truncate font-medium text-foreground/50">
                 Start a post about public money…
               </span>
             )}
+            {/* Post, inside the field on the right */}
+            <span className="ml-auto inline-flex h-8 shrink-0 items-center rounded-md bg-primary px-4 text-[0.8125rem] font-semibold text-white">
+              Post
+            </span>
           </button>
         </div>
         <div className="mt-1.5 flex items-center gap-0.5 sm:gap-1 sm:pl-11">

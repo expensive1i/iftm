@@ -53,7 +53,12 @@ export function TrendsPage() {
             title="Trends"
             description="What people across Nigeria are tracking this week."
           />
-          <Toolbar value={q} onChange={setQ} placeholder="Search hashtags">
+          <Toolbar
+            filterCount={active}
+            value={q}
+            onChange={setQ}
+            placeholder="Search hashtags"
+          >
             <FilterPills
               active={active}
               onClear={() => {

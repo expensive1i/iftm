@@ -48,7 +48,7 @@ export function PostCard({ post }: { post: Post }) {
   const many = (post.photos?.length ?? 0) > 1;
 
   return (
-    <article className="rounded-[7px] bg-(--card) px-4 pt-3 pb-2">
+    <article className="rounded-md bg-(--card) px-4 pt-3 pb-2">
       {/* Header */}
       <header className="flex items-center gap-2.5">
         <Avatar person={post.author} size="sm" />
@@ -61,6 +61,16 @@ export function PostCard({ post }: { post: Post }) {
             <span>{post.time}</span>
             <span aria-hidden>·</span>
             <span>{post.author.place}</span>
+            {post.campaign && (
+              <>
+                <span aria-hidden>·</span>
+                {/* The campaign it belongs to, on the same line as the time */}
+                <span className="inline-flex items-center gap-1 font-medium text-(--ink-accent)">
+                  <CampaignsIcon className="size-3" />
+                  {post.campaign}
+                </span>
+              </>
+            )}
           </p>
         </div>
         <button
@@ -74,12 +84,6 @@ export function PostCard({ post }: { post: Post }) {
 
       {/* Body */}
       <div className="mt-3">
-        {post.campaign && (
-          <p className="mb-2 inline-flex items-center gap-1 rounded-full bg-(--pill) py-px pr-2 pl-1.5 text-[0.625rem] font-semibold text-(--ink-accent)">
-            <CampaignsIcon className="size-3" />
-            {post.campaign}
-          </p>
-        )}
         {post.title && (
           <h2 className="text-[0.9375rem]/6 font-semibold text-foreground">
             {post.title}

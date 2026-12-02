@@ -86,6 +86,7 @@ export function CampaignsPage() {
           />
 
           <Toolbar
+            filterCount={active}
             value={q}
             onChange={setQ}
             placeholder="Search by title, state or LGA"

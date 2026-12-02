@@ -545,7 +545,7 @@ function HeaderSearch({ onOpen }: { onOpen: () => void }) {
       type="button"
       onClick={onOpen}
       aria-label="Search campaigns, people, groups"
-      className="flex h-10 w-full items-center gap-2.5 rounded-full border border-(--field-line) bg-(--card) pr-2 pl-3.5 text-left text-[0.8125rem] text-foreground/45 transition-colors hover:border-foreground/25"
+      className="flex h-10 w-full items-center gap-2.5 rounded-md border border-(--field-line) bg-(--card) pr-2 pl-3.5 text-left text-[0.8125rem] text-foreground/45 transition-colors hover:border-foreground/25"
     >
       <SearchIcon className="size-4 shrink-0" />
       <span className="flex-1 truncate">Search campaigns, people, groups</span>

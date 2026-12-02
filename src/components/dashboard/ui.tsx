@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 
-import { SearchIcon } from "@/components/icons";
+import { FilterIcon, SearchIcon } from "@/components/icons";
 import type { CampaignStatus } from "@/lib/dashboard/campaigns";
 import { cn } from "@/lib/utils";
 
@@ -166,6 +166,9 @@ export function SearchBox({
   onChange,
   placeholder,
   className,
+  filterOpen,
+  filterCount = 0,
+  onFilter,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -173,6 +176,11 @@ export function SearchBox({
   className?: string;
   /** Kept for older call sites; fields are now always white with a border. */
   filled?: boolean;
+  /** With `onFilter`, a filter icon inside the box on the right opens the
+      advanced filters; a red count shows how many are on. */
+  filterOpen?: boolean;
+  filterCount?: number;
+  onFilter?: () => void;
 }) {
   return (
     <label className={cn("relative block", className)}>
@@ -184,10 +192,36 @@ export function SearchBox({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={cn(
-          "h-10 w-full rounded-[7px] pr-4 pl-9 text-[0.8125rem] outline-none placeholder:text-muted focus:shadow-[0_0_0_1.5px_var(--primary)]",
+          "h-10 w-full rounded-md pl-9 text-[0.8125rem] outline-none placeholder:text-muted focus:shadow-[0_0_0_1.5px_var(--primary)]",
+          onFilter ? "pr-12" : "pr-4",
           "border border-(--field-line) bg-(--card)",
         )}
       />
+      {onFilter && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            onFilter();
+          }}
+          aria-label="Advanced filters"
+          aria-expanded={filterOpen}
+          title="Advanced filters"
+          className={cn(
+            "absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md transition-colors",
+            filterOpen || filterCount
+              ? "bg-(--tint) text-primary"
+              : "text-foreground/55 hover:bg-(--hover) hover:text-foreground",
+          )}
+        >
+          <FilterIcon className="size-4" />
+          {filterCount > 0 && (
+            <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.5625rem] font-bold text-white ring-2 ring-(--card)">
+              {filterCount}
+            </span>
+          )}
+        </button>
+      )}
     </label>
   );
 }
@@ -325,17 +359,24 @@ export function Toolbar({
   onChange,
   placeholder,
   filters,
+  filterCount,
   children,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
   filters?: ReactNode;
-  /** The filter pills, shown under the search inside the same card. */
+  /** When given, the children are advanced filters: hidden until the
+      filter icon in the search box is clicked (or while any are on). */
+  filterCount?: number;
+  /** Shown under the search inside the same card (filter pills, tabs). */
   children?: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+  const advanced = filterCount !== undefined;
+  const show = !advanced || open || (filterCount ?? 0) > 0;
   return (
-    <div className="rounded-[7px] bg-(--card) p-2">
+    <div className="rounded-md bg-(--card) p-2">
       <div className="flex items-center gap-2">
         <SearchBox
           value={value}
@@ -343,10 +384,15 @@ export function Toolbar({
           placeholder={placeholder}
           filled
           className="min-w-0 flex-1"
+          {...(advanced && {
+            onFilter: () => setOpen((o) => !o),
+            filterOpen: show,
+            filterCount,
+          })}
         />
         {filters}
       </div>
-      {children && (
+      {children && show && (
         <div className="mt-2 border-t border-(--line) px-1 pt-2.5 pb-0.5">
           {children}
         </div>

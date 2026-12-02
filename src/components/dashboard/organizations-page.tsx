@@ -2,30 +2,33 @@
 
 import { useState } from "react";
 
+import { FilterPill, FilterPills } from "@/components/dashboard/filter-pills";
 import { FollowButton } from "@/components/dashboard/follow-button";
-import {
-  Empty,
-  PageGrid,
-  PageIntro,
-  Toolbar,
-  Panel,
-} from "@/components/dashboard/ui";
+import { Empty, PageGrid, PageIntro, Toolbar } from "@/components/dashboard/ui";
 import { VerifiedIcon } from "@/components/icons";
 import { organizations, type Organization } from "@/lib/dashboard/campaigns";
 import { cn } from "@/lib/utils";
 
 /*
  * Organisations: civil society groups, NGOs and coalitions on the
- * platform, searchable by name, type or place. Each shows its mark, what
- * it does, its followers and campaigns, and a Follow button.
+ * platform. The search card with a Type pill; then the organisations three
+ * to a row, in the same shape as the group cards: the mark, name, type and
+ * place, what it does, and along the bottom edge its followers, campaigns
+ * and Follow.
  */
+const TYPES = [...new Set(organizations.map((o) => o.type))].sort();
+
 export function OrganizationsPage() {
   const [q, setQ] = useState("");
+  const [type, setType] = useState("");
   const term = q.trim().toLowerCase();
   const list = organizations.filter(
     (o) =>
-      !term ||
-      `${o.name} ${o.type} ${o.place} ${o.about}`.toLowerCase().includes(term),
+      (!type || o.type === type) &&
+      (!term ||
+        `${o.name} ${o.type} ${o.place} ${o.about}`
+          .toLowerCase()
+          .includes(term)),
   );
 
   return (
@@ -36,35 +39,53 @@ export function OrganizationsPage() {
       />
 
       <Toolbar
+        filterCount={type ? 1 : 0}
         value={q}
         onChange={setQ}
         placeholder="Find an organisation by name, type or place"
-      />
+      >
+        <FilterPills active={type ? 1 : 0} onClear={() => setType("")}>
+          <FilterPill
+            label="Type"
+            allLabel="Any type"
+            value={type}
+            onChange={setType}
+            options={TYPES}
+          />
+        </FilterPills>
+      </Toolbar>
+
       {list.length > 0 ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {list.map((o) => (
-            <Panel key={o.id} as="article" className="flex flex-col">
-              <div className="flex items-start gap-4">
+            <article
+              key={o.id}
+              className="flex flex-col rounded-[7px] bg-(--card) p-4"
+            >
+              <div className="flex gap-3.5">
                 <OrgMark org={o} size="lg" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-foreground">{o.name}</p>
-                  <p className="mt-0.5 text-xs text-muted">
+                  <p className="truncate text-[0.9375rem] font-semibold text-foreground">
+                    {o.name}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-muted">
                     {o.type} · {o.place}
                   </p>
                 </div>
               </div>
-              <p className="mt-4 line-clamp-2 flex-1 text-sm text-foreground/70">
+              <p className="mt-3 mb-4 line-clamp-2 text-[0.8125rem]/5 text-foreground/70">
                 {o.about}
               </p>
-              <div className="mt-5 flex items-center gap-5 border-t border-(--line) pt-4">
+              {/* Counts and Follow along the card's full width */}
+              <div className="mt-auto flex items-center gap-4 border-t border-(--line) pt-3">
                 <p className="text-xs text-muted">
-                  <span className="text-sm font-semibold text-foreground">
+                  <span className="font-semibold text-foreground">
                     {o.followers.toLocaleString("en-NG")}
                   </span>{" "}
                   followers
                 </p>
                 <p className="text-xs text-muted">
-                  <span className="text-sm font-semibold text-foreground">
+                  <span className="font-semibold text-foreground">
                     {o.campaigns}
                   </span>{" "}
                   campaigns
@@ -73,17 +94,20 @@ export function OrganizationsPage() {
                   <FollowButton />
                 </span>
               </div>
-            </Panel>
+            </article>
           ))}
         </div>
       ) : (
-        <Empty title="No organisations found">Try another name or place.</Empty>
+        <Empty title="No organisations found">Try another name or type.</Empty>
       )}
     </PageGrid>
   );
 }
 
-/** An organisation's mark: its initials on its colour, rounded square. */
+/**
+ * An organisation's mark: its initials on a soft, neutral rounded square
+ * (calm, so pages aren't full of colour), with the verified tick.
+ */
 export function OrgMark({
   org,
   size = "md",
@@ -101,10 +125,9 @@ export function OrgMark({
     <span
       aria-hidden
       className={cn(
-        "relative grid shrink-0 place-items-center rounded-[10px] font-semibold text-white",
-        size === "lg" ? "size-14 text-lg" : "size-11 text-sm",
+        "relative grid shrink-0 place-items-center rounded-[10px] bg-(--subtle) font-semibold text-foreground/75",
+        size === "lg" ? "size-12 text-base" : "size-11 text-sm",
       )}
-      style={{ backgroundColor: org.tone }}
     >
       {initials}
       {org.verified && (
