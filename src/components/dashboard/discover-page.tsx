@@ -12,6 +12,7 @@ import { OrgMark } from "@/components/dashboard/organizations-page";
 import {
   Empty,
   FilterSelect,
+  Labelled,
   PageGrid,
   PageIntro,
   Panel,
@@ -268,23 +269,5 @@ export function DiscoverPage() {
         </div>
       )}
     </PageGrid>
-  );
-}
-
-/** A filter with a small label above it. */
-function Labelled({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="min-w-0">
-      <p className="mb-1.5 px-1 text-xs font-semibold text-foreground/70">
-        {label}
-      </p>
-      {children}
-    </div>
   );
 }

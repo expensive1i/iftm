@@ -170,7 +170,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             href="/profile"
             aria-label={collapsed ? "Your profile" : undefined}
             className={cn(
-              "block rounded-[7px] bg-(--card)",
+              "block rounded-[7px] bg-(--side-card)",
               collapsed ? "grid place-items-center p-2" : "p-3",
             )}
           >
@@ -205,7 +205,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </Link>
 
           {/* Menu and your groups */}
-          <div className="rounded-[7px] bg-(--card) p-2">
+          <div className="rounded-[7px] bg-(--side-card) p-2">
             <nav aria-label="Dashboard">
               <ul className="space-y-0.5">
                 {NAV.map(({ href, label, icon: Glyph, count, tone }) => {
@@ -315,9 +315,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             left; on the feed, LinkedIn-style tabs in the middle; on the
             right Messages, Notifications, and your round photo. Items are our own icon over a small label; the current
             one turns solid and red. */}
-        <header className="sticky top-0 z-30 grid h-16 grid-cols-[1fr_minmax(0,40rem)_1fr] items-center gap-6 bg-(--chrome) px-8">
-          <div />
-          <HeaderSearch />
+        {/* Top bar: a wide search in the centre; on the right the theme
+            switch, Messages, Notifications and you. */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-end bg-(--chrome) px-3">
+          {/* Centred on the whole window (logo row included), not just the
+              main column; never wide enough to touch the logo on the left
+              or the buttons on the right. */}
+          <div className="fixed top-3.5 left-1/2 z-50 w-[min(44rem,calc(100vw-36rem))] -translate-x-1/2">
+            <HeaderSearch />
+          </div>
           <div className="flex items-center justify-end gap-1.5">
             <ThemeToggle />
             <HeaderItem

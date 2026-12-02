@@ -6,11 +6,10 @@ import { useState } from "react";
 
 import {
   Empty,
-  FilterBar,
+  ExpandingSearch,
   FilterSelect,
   PageGrid,
   PageIntro,
-  SearchBox,
   Stat,
 } from "@/components/dashboard/ui";
 import { LockIcon, PlusIcon } from "@/components/icons";
@@ -51,31 +50,30 @@ export function GroupsPage() {
           </>
         }
         action={
-          <Link
-            href="/groups/new"
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[7px] bg-primary px-4 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
-          >
-            <PlusIcon className="size-[1.125rem]" />
-            Create group
-          </Link>
+          <div className="flex items-center gap-2">
+            <ExpandingSearch
+              value={q}
+              onChange={setQ}
+              placeholder="Search groups"
+            />
+            <FilterSelect
+              label="Show"
+              allLabel="All groups"
+              value={view}
+              onChange={setView}
+              options={["My groups"]}
+              className="w-[8.5rem]"
+            />
+            <Link
+              href="/groups/new"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
+            >
+              <PlusIcon className="size-4" />
+              Create group
+            </Link>
+          </div>
         }
       />
-      <FilterBar>
-        <SearchBox
-          value={q}
-          onChange={setQ}
-          placeholder="Search groups by name, state or topic"
-          className="min-w-44 flex-1"
-        />
-        <FilterSelect
-          label="Show"
-          allLabel="All groups"
-          value={view}
-          onChange={setView}
-          options={["My groups"]}
-          className="w-[9.5rem]"
-        />
-      </FilterBar>
 
       {list.length > 0 ? (
         <div className="grid grid-cols-3 gap-3">

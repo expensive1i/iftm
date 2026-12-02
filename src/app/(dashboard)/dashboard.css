@@ -31,6 +31,8 @@
   /* The current page in the sidebar: a solid pill. */
   --nav-on-bg: var(--primary);
   --nav-on-ink: #ffffff;
+  /* Cards in the sidebar: white in light, black in dark. */
+  --side-card: var(--card);
 }
 
 .dash {
@@ -54,6 +56,7 @@
   --pill: rgb(255 255 255 / 0.08);
   --nav-on-bg: rgb(255 255 255 / 0.1);
   --nav-on-ink: #ffffff;
+  --side-card: #0a0a0b;
 
   --background: #141416;
   --surface: #1a1a1d;

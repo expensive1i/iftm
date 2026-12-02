@@ -79,14 +79,12 @@ export function PageIntro({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex items-end justify-between gap-6 border-b border-(--line) pt-1 pb-5">
+    <div className="flex items-center justify-between gap-6 border-b border-(--line) pb-3">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold text-foreground">{title}</h1>
-        {description && (
-          <p className="mt-1 text-sm text-muted">{description}</p>
-        )}
+        <h1 className="text-base font-semibold text-foreground">{title}</h1>
+        {description && <p className="text-xs text-muted">{description}</p>}
         {meta && (
-          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted">
             {meta}
           </p>
         )}
@@ -579,6 +577,50 @@ export function ExpandingSearch({
           !open && "cursor-pointer",
         )}
       />
+    </div>
+  );
+}
+
+/** A filter or field with a small label above it. */
+export function Labelled({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="mb-1.5 px-1 text-xs font-semibold text-foreground/70">
+        {label}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+/** The title row of a side "Filters" card, with "Clear all" when in use. */
+export function FiltersHead({
+  active,
+  onClear,
+}: {
+  active: boolean;
+  onClear: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between">
+      <h2 className="text-[0.9375rem] font-semibold text-foreground">
+        Filters
+      </h2>
+      {active && (
+        <button
+          type="button"
+          onClick={onClear}
+          className="text-xs font-semibold text-primary hover:underline"
+        >
+          Clear all
+        </button>
+      )}
     </div>
   );
 }

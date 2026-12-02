@@ -70,7 +70,7 @@ export function MessagesPage() {
 
   return (
     <div className="px-3 pt-3 pb-3">
-      <h1 className="mb-5 border-b border-(--line) pb-5 text-xl font-semibold text-foreground">
+      <h1 className="mb-3 border-b border-(--line) pb-3 text-base font-semibold text-foreground">
         Messages
       </h1>
       <div className="grid h-[calc(100dvh-12.5rem)] min-h-[32rem] grid-cols-[20rem_minmax(0,1fr)] overflow-hidden rounded-[7px] bg-(--card)">

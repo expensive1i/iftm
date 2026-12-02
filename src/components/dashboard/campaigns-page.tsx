@@ -8,15 +8,14 @@ import {
   CampaignGrid,
 } from "@/components/dashboard/campaign-card";
 import {
-  ActiveFilters,
   Empty,
-  FilterBar,
+  ExpandingSearch,
   FilterSelect,
+  FiltersHead,
+  Labelled,
   PageGrid,
   PageIntro,
   Panel,
-  SearchBox,
-  Stat,
 } from "@/components/dashboard/ui";
 import { PlusIcon } from "@/components/icons";
 import {
@@ -29,9 +28,10 @@ import {
 import { cn } from "@/lib/utils";
 
 /*
- * Campaigns: a header with counts and New campaign, then one slim row of
- * filters (search, all or yours, status, category) with the ones in use
- * as removable chips, then the campaigns. On the side, how many campaigns are in each status (click one
+ * Campaigns: a header with a search (grows when clicked) and New
+ * campaign; the campaigns with a count; and in the side column a Filters
+ * card (all or yours, category, status with counts) and the most active
+ * states. On the side, how many campaigns are in each status (click one
  * to filter) and the states with the most campaigns.
  */
 
@@ -77,34 +77,68 @@ export function CampaignsPage() {
       aside={
         <>
           <Panel>
-            <h2 className="text-[0.9375rem] font-semibold text-foreground">
-              By status
-            </h2>
-            <ul className="mt-3 space-y-0.5">
-              {STATUSES.map((s) => {
-                const n = campaigns.filter((c) => c.status === s).length;
-                const on = status === s;
-                return (
-                  <li key={s}>
-                    <button
-                      type="button"
-                      onClick={() => setStatus(on ? "" : s)}
-                      aria-pressed={on}
-                      className={cn(
-                        "flex h-10 w-full items-center gap-3 rounded-[7px] px-3 text-sm transition-colors",
-                        on
-                          ? "bg-(--tint) font-semibold text-primary"
-                          : "text-foreground/75 hover:bg-(--hover)",
-                      )}
-                    >
-                      <span className={cn("size-2 rounded-full", DOT[s])} />
-                      {s}
-                      <span className="ml-auto text-xs text-muted">{n}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <FiltersHead
+              active={!!(view || status || category)}
+              onClear={() => {
+                setView("");
+                setStatus("");
+                setCategory("");
+              }}
+            />
+            <div className="mt-4 space-y-4">
+              <Labelled label="Show">
+                <FilterSelect
+                  label="Show"
+                  allLabel="All campaigns"
+                  value={view}
+                  onChange={setView}
+                  options={["My campaigns"]}
+                  className="w-full"
+                  filled
+                />
+              </Labelled>
+              <Labelled label="Project category">
+                <FilterSelect
+                  label="Category"
+                  allLabel="All categories"
+                  value={category}
+                  onChange={setCategory}
+                  options={CATEGORIES}
+                  className="w-full"
+                  filled
+                />
+              </Labelled>
+            </div>
+            <div className="mt-5 border-t border-(--line) pt-4">
+              <p className="px-1 text-xs font-semibold text-foreground/70">
+                Status
+              </p>
+              <ul className="mt-2 space-y-0.5">
+                {STATUSES.map((s) => {
+                  const n = campaigns.filter((x) => x.status === s).length;
+                  const on = status === s;
+                  return (
+                    <li key={s}>
+                      <button
+                        type="button"
+                        onClick={() => setStatus(on ? "" : s)}
+                        aria-pressed={on}
+                        className={cn(
+                          "flex h-9 w-full items-center gap-3 rounded-[7px] px-3 text-sm transition-colors",
+                          on
+                            ? "bg-(--tint) font-semibold text-primary"
+                            : "text-foreground/75 hover:bg-(--hover)",
+                        )}
+                      >
+                        <span className={cn("size-2 rounded-full", DOT[s])} />
+                        {s}
+                        <span className="ml-auto text-xs text-muted">{n}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </Panel>
           <Panel>
             <h2 className="text-[0.9375rem] font-semibold text-foreground">
@@ -130,80 +164,32 @@ export function CampaignsPage() {
       <PageIntro
         title="Campaigns"
         description="Citizens tracking public projects, from boreholes to classrooms."
-        meta={
-          <>
-            <Stat n={campaigns.length} label="campaigns" />
-            <Stat
-              n={campaigns.filter((c) => c.status === "Ongoing").length}
-              label="ongoing"
-              dot="bg-amber-500"
-            />
-            <Stat
-              n={campaigns.filter((c) => c.status === "Completed").length}
-              label="completed"
-              dot="bg-emerald-600"
-            />
-          </>
-        }
         action={
-          <Link
-            href="/campaigns/new"
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[7px] bg-primary px-4 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
-          >
-            <PlusIcon className="size-[1.125rem]" />
-            New campaign
-          </Link>
+          <div className="flex items-center gap-2">
+            <ExpandingSearch
+              value={q}
+              onChange={setQ}
+              placeholder="Search by title, state or LGA"
+            />
+            <Link
+              href="/campaigns/new"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
+            >
+              <PlusIcon className="size-4" />
+              New campaign
+            </Link>
+          </div>
         }
       />
 
-      <FilterBar>
-        <SearchBox
-          value={q}
-          onChange={setQ}
-          placeholder="Search by title, state or LGA"
-          className="min-w-44 flex-1"
-        />
-        <FilterSelect
-          label="Show"
-          allLabel="All campaigns"
-          value={view}
-          onChange={setView}
-          options={["My campaigns"]}
-          className="w-[9.5rem]"
-        />
-        <FilterSelect
-          label="Status"
-          value={status}
-          onChange={setStatus}
-          options={STATUSES}
-          className="w-32"
-        />
-        <FilterSelect
-          label="Category"
-          value={category}
-          onChange={setCategory}
-          options={CATEGORIES}
-          className="w-40"
-        />
-      </FilterBar>
-      <ActiveFilters
-        items={[
-          ...(view ? [{ label: view, onClear: () => setView("") }] : []),
-          ...(status ? [{ label: status, onClear: () => setStatus("") }] : []),
-          ...(category
-            ? [{ label: category, onClear: () => setCategory("") }]
-            : []),
-          ...(q.trim()
-            ? [{ label: `“${q.trim()}”`, onClear: () => setQ("") }]
-            : []),
-        ]}
-        onClearAll={() => {
-          setView("");
-          setStatus("");
-          setCategory("");
-          setQ("");
-        }}
-      />
+      <p className="text-sm text-muted">
+        <span className="font-semibold text-foreground">{list.length}</span>{" "}
+        {list.length === 1 ? "campaign" : "campaigns"}
+        {view && " · yours"}
+        {status && ` · ${status}`}
+        {category && ` · ${category}`}
+        {q.trim() && ` · “${q.trim()}”`}
+      </p>
 
       {list.length > 0 ? (
         <CampaignGrid>

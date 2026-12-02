@@ -8,7 +8,7 @@ import {
   PageGrid,
   PageIntro,
   Panel,
-  SearchBox,
+  ExpandingSearch,
 } from "@/components/dashboard/ui";
 import { organizations, type Organization } from "@/lib/dashboard/campaigns";
 import { cn } from "@/lib/utils";
@@ -32,11 +32,13 @@ export function OrganizationsPage() {
       <PageIntro
         title="Organizations"
         description="Groups following the money with you, from community networks to national NGOs."
-      />
-      <SearchBox
-        value={q}
-        onChange={setQ}
-        placeholder="Find an organisation by name, type or place"
+        action={
+          <ExpandingSearch
+            value={q}
+            onChange={setQ}
+            placeholder="Find by name, type or place"
+          />
+        }
       />
       {list.length > 0 ? (
         <div className="grid grid-cols-2 gap-3">
