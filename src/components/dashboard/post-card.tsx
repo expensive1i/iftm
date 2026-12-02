@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
+import { PhotoGallery } from "@/components/dashboard/photo-gallery";
 import {
   CampaignsIcon,
   CommentIcon,
@@ -45,7 +45,6 @@ export function PostCard({ post }: { post: Post }) {
     ro.observe(el);
     return () => ro.disconnect();
   };
-  const many = (post.photos?.length ?? 0) > 1;
 
   return (
     <article className="rounded-md bg-(--card) px-4 pt-3 pb-2">
@@ -110,29 +109,12 @@ export function PostCard({ post }: { post: Post }) {
       </div>
 
       {post.photos && (
-        <div className={cn("mt-3 grid gap-2", many && "grid-cols-2")}>
-          {post.photos.map((src) => (
-            <div
-              key={src}
-              className={cn(
-                "relative overflow-hidden rounded-[7px] bg-(--hover)",
-                many ? "aspect-[4/3]" : "aspect-[5/2]",
-              )}
-            >
-              <Image
-                src={src}
-                alt=""
-                fill
-                sizes={
-                  many
-                    ? "(min-width: 1280px) 360px, 35vw"
-                    : "(min-width: 1280px) 720px, 70vw"
-                }
-                className="object-cover"
-              />
-            </div>
-          ))}
-        </div>
+        <PhotoGallery
+          photos={post.photos}
+          post={post}
+          liked={liked}
+          onLike={() => setLiked((l) => !l)}
+        />
       )}
 
       {/* Actions */}

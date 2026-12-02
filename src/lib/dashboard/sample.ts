@@ -140,9 +140,18 @@ export const posts: Post[] = [
       label: "Classroom block · delivered",
       status: "Delivered",
     },
+    // Ten photos: the post shows four, with "+6" on the fourth.
     photos: [
       "/images/community/bauchi-schoolgirls.jpg",
       "/images/community/bauchi-tirum-schoolgirls.jpg",
+      "/images/community/bauchi-zaki-student.jpg",
+      "/images/community/bauchi-community-meeting.jpg",
+      "/images/community/bauchi-women-talk.jpg",
+      "/images/community/bauchi-officer-interview.jpg",
+      "/images/community/school-classroom.jpg",
+      "/images/community/kuchingoro-schoolgirls.jpg",
+      "/images/community/delta-school-students.jpg",
+      "/images/community/abuja-school-visit.jpg",
     ],
     likes: 532,
     comments: [
