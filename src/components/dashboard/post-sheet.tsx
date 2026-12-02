@@ -3,6 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
+import dynamic from "next/dynamic";
+
+import { plainText } from "@/components/dashboard/post-text";
+
+// The editor runs in the browser only (it can't be pre-rendered).
+const RichEditor = dynamic(
+  () => import("@/components/dashboard/rich-editor").then((m) => m.RichEditor),
+  {
+    ssr: false,
+    loading: () => <div className="min-h-44 flex-1 sm:min-h-64" />,
+  },
+);
 import {
   CampaignsIcon,
   CheckCircleIcon,
@@ -20,7 +32,8 @@ import { cn } from "@/lib/utils";
  * "Create post". On phones a bottom sheet (like Facebook's): a grab handle;
  * Cancel, the title and Post; you with a "Public" chip; a big message box;
  * and "Add to your post" rows. On wider screens a centred modal (like
- * LinkedIn's): you with the chip and a close button; the big box; small
+ * LinkedIn's): you with the chip and a close button; the big box (a small
+ * editor with bold, italic, underline, lists and quotes); small
  * photo / location / campaign buttons; and a footer with Post. The page
  * behind dims and stops scrolling. Tap outside, Cancel, ✕ or Esc to close;
  * the text is kept.
@@ -30,13 +43,16 @@ export function PostSheet({
   onClose,
   draft,
   setDraft,
+  onPost,
 }: {
   open: boolean;
   onClose: () => void;
+  /** The post being written, as HTML ("" when empty). */
   draft: string;
   setDraft: (v: string) => void;
+  /** Publish: the formatted text and the picked photos. */
+  onPost?: (html: string, photos: string[]) => void;
 }) {
-  const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   // Photos picked for this post, shown as previews (local URLs).
   const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
@@ -59,7 +75,7 @@ export function PostSheet({
     });
   const pickPhotos = () => picker.current?.click();
 
-  // While open: no page scrolling behind, Esc closes, and the box is focused.
+  // While open: no page scrolling behind, and Esc closes.
   useEffect(() => {
     if (!open) return;
     const before = document.body.style.overflow;
@@ -68,21 +84,23 @@ export function PostSheet({
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    const t = window.setTimeout(() => box.current?.focus(), 250);
     return () => {
       document.body.style.overflow = before;
       window.removeEventListener("keydown", onKey);
-      window.clearTimeout(t);
     };
   }, [open, onClose]);
 
   const post = () => {
+    // The photos stay in use by the new post, so they aren't revoked here.
+    onPost?.(
+      draft,
+      photos.map((x) => x.url),
+    );
     setDraft("");
-    photos.forEach((x) => URL.revokeObjectURL(x.url));
     setPhotos([]);
     onClose();
   };
-  const canPost = !!draft.trim() || photos.length > 0;
+  const canPost = !!plainText(draft) || photos.length > 0;
 
   return (
     <div
@@ -165,14 +183,13 @@ export function PostSheet({
             </button>
           </div>
 
-          <textarea
-            ref={box}
+          <RichEditor
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={setDraft}
+            focus={open}
             placeholder="Share what you found out about public money…"
-            aria-label="Write a post"
             className={cn(
-              "flex-1 resize-none bg-transparent px-4 pt-3 text-base/7 text-foreground outline-none placeholder:text-foreground/40 sm:px-6 sm:pt-4 sm:text-lg/8",
+              "text-base/7 text-foreground sm:text-lg/8",
               photos.length ? "min-h-24 sm:min-h-32" : "min-h-44 sm:min-h-64",
             )}
           />

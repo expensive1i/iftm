@@ -13,7 +13,8 @@ import {
 } from "@/components/icons";
 import { PostCard } from "@/components/dashboard/post-card";
 import { PostSheet } from "@/components/dashboard/post-sheet";
-import { me, people, posts } from "@/lib/dashboard/sample";
+import { plainText } from "@/components/dashboard/post-text";
+import { me, people, posts, type Post } from "@/lib/dashboard/sample";
 import { cn } from "@/lib/utils";
 
 /*
@@ -25,6 +26,8 @@ import { cn } from "@/lib/utils";
 
 export function Feed() {
   const [draft, setDraft] = useState("");
+  // Posts you publish here, newest first, above the rest of the feed.
+  const [mine, setMine] = useState<Post[]>([]);
   // Writing happens in Create post (a sheet on phones, a modal on desktop).
   const [sheet, setSheet] = useState(false);
 
@@ -81,12 +84,14 @@ export function Feed() {
             onClick={() => setSheet(true)}
             className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-(--field-line) bg-(--card) pr-1.5 pl-4 text-left text-sm transition-colors hover:bg-(--hover)"
           >
-            {draft.trim() ? (
+            {plainText(draft) ? (
               <>
                 <span className="shrink-0 rounded-full bg-(--pill) px-2 py-0.5 text-[0.6875rem] font-semibold text-(--ink-accent)">
                   Draft
                 </span>
-                <span className="truncate text-foreground">{draft.trim()}</span>
+                <span className="truncate text-foreground">
+                  {plainText(draft)}
+                </span>
               </>
             ) : (
               <span className="flex-1 truncate font-medium text-foreground/50">
@@ -126,11 +131,27 @@ export function Feed() {
         onClose={() => setSheet(false)}
         draft={draft}
         setDraft={setDraft}
+        onPost={(html, photos) =>
+          setMine((ps) => [
+            {
+              id: `mine-${ps.length + 1}`,
+              author: me,
+              time: "Just now",
+              text: plainText(html),
+              html: html || undefined,
+              photos: photos.length ? photos : undefined,
+              likes: 0,
+              comments: [],
+              shares: 0,
+            },
+            ...ps,
+          ])
+        }
       />
 
       {/* Posts */}
       <div className="space-y-3">
-        {posts.map((p) => (
+        {[...mine, ...posts].map((p) => (
           <PostCard key={p.id} post={p} />
         ))}
       </div>

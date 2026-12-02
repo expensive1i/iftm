@@ -87,6 +87,8 @@ export type Post = {
   campaign?: string;
   title?: string;
   text: string;
+  /** Formatted text (from the post editor); shown instead of `text`. */
+  html?: string;
   /** A money figure pulled out of the post, shown big. */
   figure?: {
     amount: string;

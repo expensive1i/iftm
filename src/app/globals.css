@@ -265,6 +265,49 @@
   }
 }
 
+/* Formatted post text (the editor and the posts it makes): paragraphs,
+   bold / italic / underline, lists, quotes and links. */
+.ftm-rich p {
+  margin: 0 0 0.5em;
+}
+.ftm-rich > :last-child {
+  margin-bottom: 0;
+}
+.ftm-rich ul,
+.ftm-rich ol {
+  margin: 0 0 0.5em;
+  padding-left: 1.4em;
+}
+.ftm-rich ul {
+  list-style: disc;
+}
+.ftm-rich ol {
+  list-style: decimal;
+}
+.ftm-rich li > p {
+  margin: 0;
+}
+.ftm-rich blockquote {
+  margin: 0 0 0.5em;
+  border-left: 3px solid var(--primary);
+  padding-left: 0.85em;
+  color: color-mix(in oklab, var(--foreground) 70%, transparent);
+  font-style: italic;
+}
+.ftm-rich a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* The editor's placeholder, while it's empty. */
+.ftm-rich p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: color-mix(in oklab, var(--foreground) 40%, transparent);
+}
+
 /* Photo viewer: each photo slides in from the side you're moving to. */
 @keyframes ftm-slide-next {
   from {

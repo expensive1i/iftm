@@ -34,7 +34,7 @@ export function PostCard({ post }: { post: Post }) {
   const [more, setMore] = useState(false);
   // "See more" shows only when the text is really cut off at 3 lines.
   const [cut, setCut] = useState(false);
-  const measure = (el: HTMLParagraphElement | null) => {
+  const measure = (el: HTMLElement | null) => {
     if (!el) return;
     const check = () => {
       if (!el.classList.contains("line-clamp-3")) return;
@@ -88,15 +88,27 @@ export function PostCard({ post }: { post: Post }) {
             {post.title}
           </h2>
         )}
-        <p
-          ref={measure}
-          className={cn(
-            "mt-1 text-justify text-sm/6 text-pretty [hyphens:auto] text-foreground/75 [text-justify:inter-word]",
-            !more && "line-clamp-3",
-          )}
-        >
-          {post.text}
-        </p>
+        {post.html ? (
+          // Formatted with the post editor (only its few formats get in).
+          <div
+            ref={measure}
+            className={cn(
+              "ftm-rich mt-1 text-sm/6 text-foreground/75",
+              !more && "line-clamp-3",
+            )}
+            dangerouslySetInnerHTML={{ __html: post.html }}
+          />
+        ) : (
+          <p
+            ref={measure}
+            className={cn(
+              "mt-1 text-justify text-sm/6 text-pretty [hyphens:auto] text-foreground/75 [text-justify:inter-word]",
+              !more && "line-clamp-3",
+            )}
+          >
+            {post.text}
+          </p>
+        )}
         {(cut || more) && (
           <button
             type="button"
