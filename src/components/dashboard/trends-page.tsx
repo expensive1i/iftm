@@ -4,16 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
-import {
-  FilterMenu,
-  FilterSelect,
-  Labelled,
-  PageGrid,
-  PageIntro,
-  Panel,
-  Segmented,
-  Toolbar,
-} from "@/components/dashboard/ui";
+import { PageGrid, PageIntro, Panel, Toolbar } from "@/components/dashboard/ui";
+import { FilterPill, FilterPills } from "@/components/dashboard/filter-pills";
 import { campaigns, trends, type Trend } from "@/lib/dashboard/campaigns";
 
 /*
@@ -61,49 +53,38 @@ export function TrendsPage() {
             title="Trends"
             description="What people across Nigeria are tracking this week."
           />
-          <Toolbar
-            value={q}
-            onChange={setQ}
-            placeholder="Search hashtags"
-            filters={
-              <FilterMenu
-                active={active}
-                results={`${list.length} ${list.length === 1 ? "trend" : "trends"}`}
-                onClear={() => {
-                  setRising(false);
-                  setTopic("");
-                  setState("");
-                }}
-              >
-                <Segmented
-                  label="Show"
-                  options={["All", "Rising"]}
-                  value={rising ? "Rising" : "All"}
-                  onChange={(v) => setRising(v === "Rising")}
-                />
-                <Labelled label="Topic">
-                  <FilterSelect
-                    label="Topic"
-                    allLabel="All topics"
-                    value={topic}
-                    onChange={setTopic}
-                    options={TOPICS}
-                    className="w-full"
-                  />
-                </Labelled>
-                <Labelled label="State">
-                  <FilterSelect
-                    label="State"
-                    allLabel="All states"
-                    value={state}
-                    onChange={setState}
-                    options={STATE_OPTIONS}
-                    className="w-full"
-                  />
-                </Labelled>
-              </FilterMenu>
-            }
-          />
+          <Toolbar value={q} onChange={setQ} placeholder="Search hashtags">
+            <FilterPills
+              active={active}
+              onClear={() => {
+                setRising(false);
+                setTopic("");
+                setState("");
+              }}
+            >
+              <FilterPill
+                label="All trends"
+                allLabel="All trends"
+                value={rising ? "Rising" : ""}
+                onChange={(v) => setRising(v === "Rising")}
+                options={["Rising"]}
+              />
+              <FilterPill
+                label="Topic"
+                allLabel="Any topic"
+                value={topic}
+                onChange={setTopic}
+                options={TOPICS}
+              />
+              <FilterPill
+                label="State"
+                allLabel="Any state"
+                value={state}
+                onChange={setState}
+                options={STATE_OPTIONS}
+              />
+            </FilterPills>
+          </Toolbar>
         </>
       }
       aside={

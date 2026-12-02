@@ -77,7 +77,7 @@ export function MessagesPage() {
   };
 
   return (
-    <div className="px-3 pt-5 pb-3">
+    <div className="px-3 pt-7 pb-3">
       <h1 className="mb-3 border-b border-(--line) pb-3 text-base font-semibold text-foreground">
         Messages
       </h1>

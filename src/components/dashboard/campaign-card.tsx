@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { cn } from "@/lib/utils";
+
 import { Avatar } from "@/components/dashboard/avatar";
 import { StatusBadge } from "@/components/dashboard/ui";
 import { HeartIcon, NearMeIcon } from "@/components/icons";
@@ -101,10 +103,24 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
 }
 
 /** Campaign cards in a grid: two across when there's room, else one. */
-export function CampaignGrid({ children }: { children: ReactNode }) {
+export function CampaignGrid({
+  children,
+  three,
+}: {
+  children: ReactNode;
+  /** Three cards per row when there's room (the Campaigns page). */
+  three?: boolean;
+}) {
   return (
     <div className="@container">
-      <div className="grid gap-3 @2xl:grid-cols-2">{children}</div>
+      <div
+        className={cn(
+          "grid gap-3",
+          three ? "@xl:grid-cols-2 @3xl:grid-cols-3" : "@2xl:grid-cols-2",
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }

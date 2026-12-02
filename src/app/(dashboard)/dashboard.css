@@ -31,6 +31,9 @@
   /* The current page in the sidebar: a solid pill. */
   --nav-on-bg: var(--primary);
   --nav-on-ink: #ffffff;
+  /* The inner details of the current page's (solid white) icon take the
+     pill's colour, so the icon keeps its shape instead of going blank. */
+  --nav-knock: var(--primary);
   /* Cards in the sidebar: white in light, black in dark. */
   --side-card: var(--card);
   /* Input borders: white inputs with a light edge (no grey fills). */
@@ -58,6 +61,8 @@
   --pill: rgb(255 255 255 / 0.08);
   --nav-on-bg: rgb(255 255 255 / 0.1);
   --nav-on-ink: #ffffff;
+  /* The pill's colour over the dark sidebar card. */
+  --nav-knock: #232324;
   --side-card: #0a0a0b;
   --field-line: #2e2e33;
 

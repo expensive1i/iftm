@@ -133,7 +133,7 @@ export function CreateCampaignPage() {
       <PageGrid>
         <Panel className="mx-auto max-w-xl py-14 text-center">
           <CheckCircleIcon active className="mx-auto size-14 text-primary" />
-          <h1 className="mt-4 font-display text-2xl font-bold text-foreground">
+          <h1 className="mt-4 font-display text-xl font-bold text-foreground">
             Your campaign is live
           </h1>
           <p className="mt-2 text-sm text-muted">

@@ -12,7 +12,7 @@ export function NearMeIcon({ active, ...props }: IconProps) {
         cx="12"
         cy="10"
         r="2.4"
-        fill={active ? "#fff" : "none"}
+        fill={active ? "var(--icon-knock, #fff)" : "none"}
         stroke={knock(active)}
       />
     </IconBase>

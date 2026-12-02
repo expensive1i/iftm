@@ -1,7 +1,7 @@
 /*
- * Hands a search from the top bar to the Discover page: the top bar sets
- * it just before going to /discover, and Discover takes it once as its
- * starting search.
+ * Hands a search from the top bar to the Campaigns page: the top bar
+ * sets it just before going to /campaigns ("See all results"), and
+ * Campaigns takes it once as its starting search.
  */
 let pending = "";
 

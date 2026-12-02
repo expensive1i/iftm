@@ -3,22 +3,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { FilterPill, FilterPills } from "@/components/dashboard/filter-pills";
 import {
   CampaignCard,
   CampaignGrid,
 } from "@/components/dashboard/campaign-card";
-import {
-  Empty,
-  FilterMenu,
-  FilterSelect,
-  Labelled,
-  PageGrid,
-  PageIntro,
-  Panel,
-  SearchSelect,
-  Segmented,
-  Toolbar,
-} from "@/components/dashboard/ui";
+import { Empty, PageGrid, PageIntro, Toolbar } from "@/components/dashboard/ui";
 import { PlusIcon } from "@/components/icons";
 import {
   CATEGORIES,
@@ -27,20 +17,28 @@ import {
   campaigns,
   myCampaigns,
 } from "@/lib/dashboard/campaigns";
-import { cn } from "@/lib/utils";
+import { takePendingSearch } from "@/lib/dashboard/search";
+
+/** Status colours, as dots in the Status filter. */
+const STATUS_DOTS: Record<string, string> = {
+  Ongoing: "bg-amber-500",
+  Completed: "bg-emerald-500",
+  Stopped: "bg-foreground/40",
+  Flagged: "bg-primary",
+  "Not started": "bg-sky-500",
+};
 
 /*
- * Campaigns: a header with New campaign; a toolbar card with the search
- * and a Filters button (a calm panel: all or yours, status, category);
- * then the campaigns with a count. On wide screens the
- * side column lists the most active states.
+ * Campaigns: a header with New campaign; the search; under it a slim row
+ * of filter pills (all or yours, status, state with the busiest first,
+ * category), each turning red with an × once chosen; then
+ * the count and the campaigns across the full width, three to a row.
  */
-
-const SHOW = ["All campaigns", "My campaigns"] as const;
 
 export function CampaignsPage() {
   const [mine, setMine] = useState(false);
-  const [q, setQ] = useState("");
+  // Starts with whatever was searched in the top bar ("See all results").
+  const [q, setQ] = useState(takePendingSearch);
   const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
   const [state, setState] = useState("");
@@ -60,12 +58,13 @@ export function CampaignsPage() {
     );
   }, [mine, q, status, category, state]);
 
-  const byState = Object.entries(stateCounts())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
+  // Every state, the ones with the most campaigns first.
+  const counts = stateCounts();
+  const statesByActivity = [...STATES].sort(
+    (a, b) => (counts[b] ?? 0) - (counts[a] ?? 0),
+  );
 
   const active = [mine, status, category, state].filter(Boolean).length;
-  const results = `${list.length} ${list.length === 1 ? "campaign" : "campaigns"}`;
 
   return (
     <PageGrid
@@ -90,105 +89,48 @@ export function CampaignsPage() {
             value={q}
             onChange={setQ}
             placeholder="Search by title, state or LGA"
-            filters={
-              <FilterMenu
-                active={active}
-                results={results}
-                onClear={() => {
-                  setMine(false);
-                  setStatus("");
-                  setCategory("");
-                  setState("");
-                }}
-              >
-                <Segmented
-                  label="Show"
-                  options={SHOW}
-                  value={mine ? "My campaigns" : "All campaigns"}
-                  onChange={(v) => setMine(v === "My campaigns")}
-                />
-                <Labelled label="Status">
-                  <FilterSelect
-                    label="Status"
-                    allLabel="All statuses"
-                    value={status}
-                    onChange={setStatus}
-                    options={STATUSES}
-                    className="w-full"
-                    filled
-                  />
-                </Labelled>
-                <Labelled label="State">
-                  <SearchSelect
-                    label="States"
-                    allLabel="All states"
-                    value={state}
-                    onChange={setState}
-                    options={STATES}
-                  />
-                </Labelled>
-                <Labelled label="Project category">
-                  <FilterSelect
-                    label="Category"
-                    allLabel="All categories"
-                    value={category}
-                    onChange={setCategory}
-                    options={CATEGORIES}
-                    className="w-full"
-                    filled
-                  />
-                </Labelled>
-              </FilterMenu>
-            }
-          />
+          >
+            <FilterPills
+              active={active}
+              onClear={() => {
+                setMine(false);
+                setStatus("");
+                setCategory("");
+                setState("");
+              }}
+            >
+              <FilterPill
+                label="All campaigns"
+                allLabel="All campaigns"
+                value={mine ? "My campaigns" : ""}
+                onChange={(v) => setMine(v === "My campaigns")}
+                options={["My campaigns"]}
+              />
+              <FilterPill
+                label="Status"
+                allLabel="Any status"
+                value={status}
+                onChange={setStatus}
+                options={STATUSES}
+                dots={STATUS_DOTS}
+              />
+              <FilterPill
+                label="State"
+                allLabel="Any state"
+                value={state}
+                onChange={setState}
+                options={statesByActivity}
+              />
+              <FilterPill
+                label="Category"
+                allLabel="Any category"
+                value={category}
+                onChange={setCategory}
+                options={CATEGORIES}
+              />
+            </FilterPills>
+          </Toolbar>
         </>
-      }
-      asideOnPhones={false}
-      aside={
-        <Panel>
-          <h2 className="text-[0.9375rem] font-semibold text-foreground">
-            Most active states
-          </h2>
-          <ol className="mt-3 divide-y divide-(--line)">
-            {byState.map(([s, n], k) => {
-              const on = state === s;
-              return (
-                <li key={s}>
-                  {/* Click a state to show only its campaigns; again to clear. */}
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setState(on ? "" : s)}
-                    className={cn(
-                      "-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-[7px] px-2 py-3 text-left text-sm transition-colors",
-                      on ? "bg-(--tint)" : "hover:bg-(--hover)",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "w-4 font-semibold",
-                        on ? "text-primary" : "text-foreground/40",
-                      )}
-                    >
-                      {k + 1}
-                    </span>
-                    <span
-                      className={cn(
-                        "font-medium",
-                        on ? "text-primary" : "text-foreground",
-                      )}
-                    >
-                      {s}
-                    </span>
-                    <span className="ml-auto text-xs text-muted">
-                      {n} {n === 1 ? "campaign" : "campaigns"}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </Panel>
       }
     >
       <p className="text-sm text-muted">
@@ -202,7 +144,7 @@ export function CampaignsPage() {
       </p>
 
       {list.length > 0 ? (
-        <CampaignGrid>
+        <CampaignGrid three>
           {list.map((c) => (
             <CampaignCard key={c.id} campaign={c} />
           ))}

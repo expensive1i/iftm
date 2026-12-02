@@ -47,7 +47,7 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-5 pb-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-7 pb-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-3">
         <nav
           aria-label="Breadcrumb"
@@ -78,7 +78,7 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
               <StatusBadge status={c.status} />
               <span className="text-xs text-muted">{c.category}</span>
             </div>
-            <h1 className="mt-3 [font-family:Cambria,Georgia,serif] text-[1.75rem] leading-tight font-medium text-foreground">
+            <h1 className="mt-3 [font-family:Cambria,Georgia,serif] text-[1.375rem]/snug font-medium text-balance text-foreground">
               {c.title}
             </h1>
 
@@ -196,18 +196,24 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
             </h2>
             {c.budget !== undefined ? (
               <>
-                <dl className="mt-4 grid grid-cols-2 gap-4">
-                  <div>
+                <dl className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-4 gap-y-3">
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted">Budget</dt>
-                    <dd className="mt-0.5 [font-family:Cambria,Georgia,serif] text-2xl font-semibold text-foreground">
+                    <dd className="mt-0.5 [font-family:Cambria,Georgia,serif] text-xl font-semibold break-words text-foreground">
                       {naira(c.budget)}
                     </dd>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted">Amount spent</dt>
-                    <dd className="mt-0.5 [font-family:Cambria,Georgia,serif] text-2xl font-semibold text-foreground">
-                      {c.spent !== undefined ? naira(c.spent) : "Not published"}
-                    </dd>
+                    {c.spent !== undefined ? (
+                      <dd className="mt-0.5 [font-family:Cambria,Georgia,serif] text-xl font-semibold break-words text-foreground">
+                        {naira(c.spent)}
+                      </dd>
+                    ) : (
+                      <dd className="mt-1 text-sm font-medium text-foreground/60">
+                        Not published yet
+                      </dd>
+                    )}
                   </div>
                 </dl>
                 {c.spent !== undefined && (

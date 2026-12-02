@@ -36,7 +36,7 @@ export function Profile() {
   const own = posts.filter((p) => p.author.handle === person.handle);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-5 pb-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-7 pb-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-3">
         {/* Header */}
         <section className="overflow-hidden rounded-[7px] bg-(--card)">
@@ -70,7 +70,7 @@ export function Profile() {
               </div>
             </div>
 
-            <h1 className="mt-5 [font-family:Cambria,Georgia,serif] text-3xl font-medium text-foreground">
+            <h1 className="mt-5 [font-family:Cambria,Georgia,serif] text-2xl font-medium text-foreground">
               <Name person={person} />
             </h1>
             <p className="mt-1 text-sm text-muted">
@@ -86,7 +86,7 @@ export function Profile() {
                   key={s.label}
                   className="min-w-0 flex-1 rounded-[7px] bg-(--hover) px-3 py-3 sm:min-w-28 sm:flex-none sm:px-5"
                 >
-                  <dd className="[font-family:Cambria,Georgia,serif] text-2xl font-semibold text-foreground">
+                  <dd className="[font-family:Cambria,Georgia,serif] text-xl font-semibold text-foreground">
                     {s.value}
                   </dd>
                   <dt className="text-xs text-muted">{s.label}</dt>

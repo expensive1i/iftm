@@ -8,7 +8,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Avatar, Name } from "@/components/dashboard/avatar";
 import {
   CampaignsIcon,
-  DiscoverIcon,
   GroupsIcon,
   MenuIcon,
   HomeIcon,
@@ -61,7 +60,6 @@ const NAV: {
     count: 4,
     tone: "bg-primary",
   },
-  { href: "/discover", label: "Discover", icon: DiscoverIcon },
   {
     href: "/groups",
     label: "Groups",
@@ -74,7 +72,13 @@ const NAV: {
 ];
 
 /* The pages in the phone tab bar; the rest are in the menu. */
-const MOBILE_TABS = ["/feed", "/trends", "/campaigns", "/discover", "/groups"];
+const MOBILE_TABS = [
+  "/feed",
+  "/trends",
+  "/campaigns",
+  "/groups",
+  "/organizations",
+];
 
 const EASE = "duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
@@ -256,7 +260,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             "relative flex h-9 items-center gap-2.5 overflow-hidden rounded-[7px] text-[0.8125rem] transition-colors",
                             folded ? "justify-center" : "px-2.5",
                             on
-                              ? "bg-(--nav-on-bg) font-semibold text-(--nav-on-ink)"
+                              ? "bg-(--nav-on-bg) font-semibold text-(--nav-on-ink) [--icon-knock:var(--nav-knock)]"
                               : "text-foreground/70 hover:bg-(--hover) hover:text-foreground",
                           )}
                         >

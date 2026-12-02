@@ -1,7 +1,7 @@
 import { groups, me, people, type Person } from "@/lib/dashboard/sample";
 
 /*
- * Sample content for the campaign, trend, discover, group, organisation and
+ * Sample content for the campaign, trend, group, organisation and
  * saved pages, shaped like the live platform's data (ifollowthemoney.org):
  * a campaign has a place (state, LGA), a status, a project category, an
  * optional budget and amount spent, a cover photo and comments. Times are

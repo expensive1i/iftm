@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 /*
  * The dashboard search, as a window: a big search box and live results
  * grouped into campaigns, people and groups. Arrow keys move, Enter opens,
- * Esc (or a click outside) closes; "See all results" opens Discover with
+ * Esc (or a click outside) closes; "See all results" opens Campaigns with
  * the words filled in. Opened from the top bar or with Ctrl/⌘ + K.
  */
 type Hit = {
@@ -120,7 +120,7 @@ export function SearchModal({
   };
   const seeAll = () => {
     setPendingSearch(q.trim());
-    go("/discover");
+    go("/campaigns");
   };
 
   let index = -1;
@@ -235,7 +235,7 @@ export function SearchModal({
         >
           {q.trim()
             ? `See all results for “${q.trim()}”`
-            : "Browse everything in Discover"}
+            : "Browse all campaigns"}
           <ChevronRightIcon className="size-4" />
         </button>
       </div>

@@ -10,7 +10,6 @@ export { CheckCircleIcon } from "./check-circle";
 export { ChevronDownIcon } from "./chevron-down";
 export { ChevronRightIcon } from "./chevron-right";
 export { CommentIcon } from "./comment";
-export { DiscoverIcon } from "./discover";
 export { DoubleCheckIcon } from "./double-check";
 export { FilterIcon } from "./filter";
 export { FollowingIcon } from "./following";
