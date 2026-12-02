@@ -19,6 +19,7 @@ export { HeartIcon } from "./heart";
 export { HomeIcon } from "./home";
 export { LinkIcon } from "./link";
 export { LockIcon } from "./lock";
+export { MenuIcon } from "./menu";
 export { MessagesIcon } from "./messages";
 export { MoreIcon } from "./more";
 export { NearMeIcon } from "./near-me";

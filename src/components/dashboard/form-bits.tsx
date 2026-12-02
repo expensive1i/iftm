@@ -37,7 +37,7 @@ export function FormSection({
           )}
         </div>
       </div>
-      <div className="mt-5 space-y-5 pl-10">{children}</div>
+      <div className="mt-5 space-y-5 sm:pl-10">{children}</div>
     </section>
   );
 }

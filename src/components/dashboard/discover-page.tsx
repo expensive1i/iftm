@@ -12,6 +12,8 @@ import { OrgMark } from "@/components/dashboard/organizations-page";
 import {
   Empty,
   FilterSelect,
+  FiltersHead,
+  MobileFilters,
   Labelled,
   PageGrid,
   PageIntro,
@@ -69,30 +71,17 @@ export function DiscoverPage() {
       !term || `${o.name} ${o.type} ${o.place}`.toLowerCase().includes(term),
   );
 
-  return (
-    <PageGrid
-      aside={
-        <Panel>
-          <div className="flex items-center justify-between">
-            <h2 className="text-[0.9375rem] font-semibold text-foreground">
-              Filters
-            </h2>
-            {(state || status || category || view) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setView("");
-                  setState("");
-                  setStatus("");
-                  setCategory("");
-                }}
-                className="text-xs font-semibold text-primary hover:underline"
-              >
-                Clear all
-              </button>
-            )}
-          </div>
+  const clearFilters = () => {
+    setView("");
+    setState("");
+    setStatus("");
+    setCategory("");
+  };
 
+  // The filter controls, shown in the side card on wide screens and in
+  // the folding Filters row on phones.
+  const filterControls = (
+    <>
           <div className="mt-4 space-y-4">
             <Labelled label="Looking for">
               <FilterSelect
@@ -163,7 +152,20 @@ export function DiscoverPage() {
               </ul>
             </div>
           )}
-        </Panel>
+    </>
+  );
+
+  return (
+    <PageGrid
+      asideOnPhones={false}
+      aside={
+        <Panel>
+            <FiltersHead
+              active={[view, state, status, category].filter(Boolean).length > 0}
+              onClear={clearFilters}
+            />
+            {filterControls}
+          </Panel>
       }
     >
       <PageIntro
@@ -177,6 +179,10 @@ export function DiscoverPage() {
               view ? "Search people and organisations" : "Search campaigns"
             }
           />
+
+      <MobileFilters active={[view, state, status, category].filter(Boolean).length} onClear={clearFilters}>
+        {filterControls}
+      </MobileFilters>
         }
       />
 

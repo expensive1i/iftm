@@ -109,7 +109,7 @@ export function TrendsPage() {
 function TrendRow({ trend: t, rank }: { trend: Trend; rank: number }) {
   const rising = t.week[6] > t.week[0];
   return (
-    <li className="flex items-center gap-5 border-b border-(--line) px-4 py-3.5 last:border-b-0">
+    <li className="flex items-center gap-3 border-b border-(--line) px-4 py-3.5 last:border-b-0 sm:gap-5">
       <span className="w-6 text-center text-sm font-bold text-primary">
         {rank}
       </span>
@@ -149,7 +149,7 @@ function Sparkline({ values, rising }: { values: number[]; rising: boolean }) {
   return (
     <svg
       viewBox={`0 0 ${w} ${h}`}
-      className="h-7 w-24 shrink-0"
+      className="hidden h-7 w-24 shrink-0 sm:block"
       role="img"
       aria-label={rising ? "Rising this week" : "Steady or falling this week"}
     >

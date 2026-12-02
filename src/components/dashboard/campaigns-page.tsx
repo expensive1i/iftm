@@ -11,6 +11,7 @@ import {
   Empty,
   ExpandingSearch,
   FilterSelect,
+  MobileFilters,
   FiltersHead,
   Labelled,
   PageGrid,
@@ -72,73 +73,83 @@ export function CampaignsPage() {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
 
+  const clearFilters = () => {
+    setView("");
+    setStatus("");
+    setCategory("");
+  };
+
+  // The filter controls, shown in the side card on wide screens and in
+  // the folding Filters row on phones.
+  const filterControls = (
+    <>
+      {" "}
+      <div className="mt-4 space-y-4">
+        <Labelled label="Show">
+          <FilterSelect
+            label="Show"
+            allLabel="All campaigns"
+            value={view}
+            onChange={setView}
+            options={["My campaigns"]}
+            className="w-full"
+            filled
+          />
+        </Labelled>
+        <Labelled label="Project category">
+          <FilterSelect
+            label="Category"
+            allLabel="All categories"
+            value={category}
+            onChange={setCategory}
+            options={CATEGORIES}
+            className="w-full"
+            filled
+          />
+        </Labelled>
+      </div>
+      <div className="mt-5 border-t border-(--line) pt-4">
+        <p className="px-1 text-xs font-semibold text-foreground/70">Status</p>
+        <ul className="mt-2 space-y-0.5">
+          {STATUSES.map((s) => {
+            const n = campaigns.filter((x) => x.status === s).length;
+            const on = status === s;
+            return (
+              <li key={s}>
+                <button
+                  type="button"
+                  onClick={() => setStatus(on ? "" : s)}
+                  aria-pressed={on}
+                  className={cn(
+                    "flex h-9 w-full items-center gap-3 rounded-[7px] px-3 text-sm transition-colors",
+                    on
+                      ? "bg-(--tint) font-semibold text-primary"
+                      : "text-foreground/75 hover:bg-(--hover)",
+                  )}
+                >
+                  <span className={cn("size-2 rounded-full", DOT[s])} />
+                  {s}
+                  <span className="ml-auto text-xs text-muted">{n}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </>
+  );
+
   return (
     <PageGrid
+      asideOnPhones={false}
       aside={
         <>
           <Panel>
             <FiltersHead
-              active={!!(view || status || category)}
-              onClear={() => {
-                setView("");
-                setStatus("");
-                setCategory("");
-              }}
+              active={[view, status, category].filter(Boolean).length > 0}
+              onClear={clearFilters}
             />
-            <div className="mt-4 space-y-4">
-              <Labelled label="Show">
-                <FilterSelect
-                  label="Show"
-                  allLabel="All campaigns"
-                  value={view}
-                  onChange={setView}
-                  options={["My campaigns"]}
-                  className="w-full"
-                  filled
-                />
-              </Labelled>
-              <Labelled label="Project category">
-                <FilterSelect
-                  label="Category"
-                  allLabel="All categories"
-                  value={category}
-                  onChange={setCategory}
-                  options={CATEGORIES}
-                  className="w-full"
-                  filled
-                />
-              </Labelled>
-            </div>
-            <div className="mt-5 border-t border-(--line) pt-4">
-              <p className="px-1 text-xs font-semibold text-foreground/70">
-                Status
-              </p>
-              <ul className="mt-2 space-y-0.5">
-                {STATUSES.map((s) => {
-                  const n = campaigns.filter((x) => x.status === s).length;
-                  const on = status === s;
-                  return (
-                    <li key={s}>
-                      <button
-                        type="button"
-                        onClick={() => setStatus(on ? "" : s)}
-                        aria-pressed={on}
-                        className={cn(
-                          "flex h-9 w-full items-center gap-3 rounded-[7px] px-3 text-sm transition-colors",
-                          on
-                            ? "bg-(--tint) font-semibold text-primary"
-                            : "text-foreground/75 hover:bg-(--hover)",
-                        )}
-                      >
-                        <span className={cn("size-2 rounded-full", DOT[s])} />
-                        {s}
-                        <span className="ml-auto text-xs text-muted">{n}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+            {filterControls}
           </Panel>
           <Panel>
             <h2 className="text-[0.9375rem] font-semibold text-foreground">
@@ -171,6 +182,13 @@ export function CampaignsPage() {
               onChange={setQ}
               placeholder="Search by title, state or LGA"
             />
+
+            <MobileFilters
+              active={[view, status, category].filter(Boolean).length}
+              onClear={clearFilters}
+            >
+              {filterControls}
+            </MobileFilters>
             <Link
               href="/campaigns/new"
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"

@@ -24,21 +24,24 @@ import { cn } from "@/lib/utils";
 export function PageGrid({
   children,
   aside,
+  asideOnPhones = true,
 }: {
   children: ReactNode;
   aside?: ReactNode;
+  /** Show the side column (below the page) on phones and tablets too. */
+  asideOnPhones?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "grid gap-3 px-3 pt-3 pb-6",
-        aside && "grid-cols-[minmax(0,1fr)_20rem]",
+        "grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-3 pb-6",
+        aside && "lg:grid-cols-[minmax(0,1fr)_20rem]",
       )}
     >
       <div className="min-w-0 space-y-3">{children}</div>
       {aside && (
-        <aside>
-          <div className="sticky top-19 space-y-3">{aside}</div>
+        <aside className={cn(!asideOnPhones && "hidden lg:block")}>
+          <div className="space-y-3 lg:sticky lg:top-19">{aside}</div>
         </aside>
       )}
     </div>
@@ -79,7 +82,7 @@ export function PageIntro({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-(--line) pb-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-(--line) pb-3">
       <div className="min-w-0">
         <h1 className="text-base font-semibold text-foreground">{title}</h1>
         {description && <p className="text-xs text-muted">{description}</p>}
@@ -622,5 +625,46 @@ export function FiltersHead({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * Phones and tablets: the page's filters folded into one "Filters" row
+ * under the page header (tap to open), showing how many are on. Wide
+ * screens show the same filters in the side column instead.
+ */
+export function MobileFilters({
+  active,
+  onClear,
+  children,
+}: {
+  active: number;
+  onClear: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <details className="group rounded-[7px] bg-(--card) lg:hidden">
+      <summary className="flex h-11 cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+        Filters
+        {active > 0 && (
+          <span className="grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold text-white">
+            {active}
+          </span>
+        )}
+        <ChevronDownIcon className="ml-auto size-4 text-muted transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-(--line) px-4 pt-4 pb-4">
+        {children}
+        {active > 0 && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="mt-4 text-xs font-semibold text-primary"
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+    </details>
   );
 }

@@ -238,7 +238,7 @@ function Action({
       aria-pressed={pressed}
       aria-label={`${name} (${label})`}
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2 text-[0.8125rem] text-foreground/65 transition-colors hover:bg-(--hover) hover:text-foreground",
+        "inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2 text-[0.8125rem] whitespace-nowrap text-foreground/65 transition-colors hover:bg-(--hover) hover:text-foreground",
         className,
       )}
     >

@@ -47,7 +47,7 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-3 px-3 pt-3 pb-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-3 pb-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-3">
         <nav
           aria-label="Breadcrumb"
@@ -97,7 +97,7 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
             </div>
 
             {/* Actions */}
-            <div className="mt-5 flex items-center gap-1 border-y border-(--line) py-2">
+            <div className="mt-5 flex flex-wrap items-center gap-1 border-y border-(--line) py-2">
               <Action
                 label={String(c.likes + (liked ? 1 : 0))}
                 name="Like"
@@ -189,7 +189,7 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
       </div>
 
       <aside>
-        <div className="sticky top-19 space-y-3">
+        <div className="space-y-3 lg:sticky lg:top-19">
           <Panel>
             <h2 className="text-[0.9375rem] font-semibold text-foreground">
               The money

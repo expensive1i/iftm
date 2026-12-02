@@ -76,7 +76,7 @@ export function GroupsPage() {
       />
 
       {list.length > 0 ? (
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((g) => (
             <GroupCard key={g.id} group={g} />
           ))}

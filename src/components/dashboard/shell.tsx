@@ -3,13 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
 import {
   CampaignsIcon,
   DiscoverIcon,
   GroupsIcon,
+  MenuIcon,
   HomeIcon,
   MessagesIcon,
   NotificationsIcon,
@@ -72,6 +73,9 @@ const NAV: {
   { href: "/saved", label: "Saved", icon: SavedIcon },
 ];
 
+/* The pages in the phone tab bar; the rest are in the menu. */
+const MOBILE_TABS = ["/feed", "/trends", "/campaigns", "/discover", "/groups"];
+
 const EASE = "duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 export function DashboardShell({ children }: { children: ReactNode }) {
@@ -79,6 +83,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
   const collapsed = useSidebarCollapsed();
   const toggle = () => setSidebarCollapsed(!collapsed);
+  // On phones and tablets the sidebar slides in over the page.
+  const [drawer, setDrawer] = useState(false);
+  // The drawer always shows the full sidebar, never the folded rail.
+  const folded = collapsed && !drawer;
   useDashboardTheme();
 
   // Ctrl/⌘ + B folds and unfolds the sidebar, as in most desktop apps.
@@ -94,32 +102,46 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }, [collapsed]);
 
   return (
-    <div
-      className="dash flex min-h-dvh"
-      // Pages cap their width with this; folding the sidebar frees 12rem,
-      // so the content widens by the same and the side margins hold.
-      style={{} as CSSProperties}
-    >
+    <div className="dash flex min-h-dvh">
       {/* Sidebar, in the reference's style: the logo row joins the top
           bar; below it, on the page grey, a profile card, a menu card
           (solid pill for the current page, small count badges, then your
           groups). Scrolls inside when the window
           is short. Folded, only icons and photos show, with hover names. */}
+      {drawer && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          onClick={() => setDrawer(false)}
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+        />
+      )}
+
       <aside
+        // Picking a page in the slide-in sidebar closes it.
+        onClick={(e) => {
+          if (drawer && (e.target as HTMLElement).closest("a"))
+            setDrawer(false);
+        }}
         className={cn(
-          "sticky top-0 z-40 flex h-dvh shrink-0 flex-col bg-(--page) transition-[width]",
+          "h-dvh shrink-0 flex-col bg-(--page) transition-[width]",
           EASE,
-          collapsed ? "w-20" : "w-[17rem]",
+          drawer
+            ? "fixed inset-y-0 left-0 z-50 flex w-[17rem] shadow-[0_0_40px_rgb(0_0_0/0.25)]"
+            : cn(
+                "sticky top-0 z-40 hidden lg:flex",
+                folded ? "w-20" : "w-[17rem]",
+              ),
         )}
       >
         <div
           className={cn(
             "flex h-16 shrink-0 items-center bg-(--chrome)",
-            collapsed ? "justify-center" : "justify-between pr-3 pl-5",
+            folded ? "justify-center" : "justify-between pr-3 pl-5",
           )}
         >
           <Link href="/feed" aria-label="Follow The Money home">
-            {collapsed ? (
+            {folded ? (
               <Image
                 src="/brand/ftm-mark.png"
                 alt="Follow The Money"
@@ -148,18 +170,23 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </>
             )}
           </Link>
-          {!collapsed && <FoldButton collapsed={false} onClick={toggle} />}
+          {!folded && (
+            <FoldButton
+              collapsed={false}
+              onClick={drawer ? () => setDrawer(false) : toggle}
+            />
+          )}
         </div>
 
         <div
           className={cn(
             "min-h-0 flex-1 space-y-3 px-3 py-3",
-            collapsed
+            folded
               ? "overflow-visible"
               : "[scrollbar-width:thin] overflow-y-auto",
           )}
         >
-          {collapsed && (
+          {folded && (
             <div className="flex justify-center">
               <FoldButton collapsed onClick={toggle} />
             </div>
@@ -168,15 +195,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           {/* You */}
           <Link
             href="/profile"
-            aria-label={collapsed ? "Your profile" : undefined}
+            aria-label={folded ? "Your profile" : undefined}
             className={cn(
               "block rounded-[7px] bg-(--side-card)",
-              collapsed ? "grid place-items-center p-2" : "p-3",
+              folded ? "grid place-items-center p-2" : "p-3",
             )}
           >
             <span className="flex items-center gap-2.5">
               <Avatar person={me} size="md" />
-              {!collapsed && (
+              {!folded && (
                 <span className="min-w-0">
                   <Name
                     person={me}
@@ -188,7 +215,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </span>
               )}
             </span>
-            {!collapsed && (
+            {!folded && (
               <span className="mt-3 grid grid-cols-3 border-t border-(--line) pt-2.5 text-center">
                 {profile.stats.map((st) => (
                   <span key={st.label}>
@@ -212,14 +239,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   const on = active(href);
                   return (
                     <li key={href}>
-                      <Tip label={label} show={collapsed}>
+                      <Tip label={label} show={folded}>
                         <Link
                           href={href}
                           aria-current={on ? "page" : undefined}
-                          aria-label={collapsed ? label : undefined}
+                          aria-label={folded ? label : undefined}
                           className={cn(
                             "relative flex h-9 items-center gap-2.5 overflow-hidden rounded-[7px] text-[0.8125rem] transition-colors",
-                            collapsed ? "justify-center" : "px-2.5",
+                            folded ? "justify-center" : "px-2.5",
                             on
                               ? "bg-(--nav-on-bg) font-semibold text-(--nav-on-ink)"
                               : "text-foreground/70 hover:bg-(--hover) hover:text-foreground",
@@ -229,11 +256,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             active={on}
                             className="size-[1.125rem] shrink-0"
                           />
-                          {!collapsed && (
+                          {!folded && (
                             <span className="flex-1 truncate">{label}</span>
                           )}
                           {count !== undefined &&
-                            (collapsed ? (
+                            (folded ? (
                               <span
                                 className={cn(
                                   "absolute top-1.5 right-2.5 size-2 rounded-full",
@@ -262,7 +289,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
             <hr className="mx-1 my-2.5 border-(--line)" />
 
-            {!collapsed && (
+            {!folded && (
               <p className="px-2.5 pb-1.5 text-[0.625rem] font-semibold tracking-wider text-muted uppercase">
                 My groups
               </p>
@@ -270,13 +297,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <ul className="space-y-0.5">
               {groups.map((g) => (
                 <li key={g.name}>
-                  <Tip label={g.name} show={collapsed}>
+                  <Tip label={g.name} show={folded}>
                     <Link
                       href="/groups"
-                      aria-label={collapsed ? g.name : undefined}
+                      aria-label={folded ? g.name : undefined}
                       className={cn(
                         "flex h-9 items-center gap-2.5 rounded-[7px] hover:bg-(--hover)",
-                        collapsed ? "justify-center" : "px-2.5",
+                        folded ? "justify-center" : "px-2.5",
                       )}
                     >
                       <span className="relative size-6 shrink-0 overflow-hidden rounded-[5px]">
@@ -288,7 +315,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                           className="object-cover"
                         />
                       </span>
-                      {!collapsed && (
+                      {!folded && (
                         <span className="truncate text-[0.8125rem] font-medium text-foreground">
                           {g.name}
                         </span>
@@ -298,7 +325,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </li>
               ))}
             </ul>
-            {!collapsed && (
+            {!folded && (
               <Link
                 href="/groups"
                 className="mt-1 block px-2.5 py-1.5 text-xs font-medium text-muted hover:text-foreground"
@@ -311,20 +338,44 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="relative min-w-0 flex-1">
-        {/* Top bar: white with a fine line under it. The page title on the
-            left; on the feed, LinkedIn-style tabs in the middle; on the
-            right Messages, Notifications, and your round photo. Items are our own icon over a small label; the current
-            one turns solid and red. */}
         {/* Top bar: a wide search in the centre; on the right the theme
             switch, Messages, Notifications and you. */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-end bg-(--chrome) px-3">
+          {/* Phones and tablets: the menu button and the logo mark. */}
+          <div className="mr-auto flex items-center gap-1 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setDrawer(true)}
+              aria-label="Open menu"
+              aria-expanded={drawer}
+              className="grid size-9 place-items-center rounded-[7px] text-foreground/70 hover:bg-(--hover)"
+            >
+              <MenuIcon className="size-5" />
+            </button>
+            <Link href="/feed" aria-label="Follow The Money home">
+              <Image
+                src="/brand/ftm-mark.png"
+                alt="Follow The Money"
+                width={790}
+                height={731}
+                className="h-7 w-auto"
+              />
+            </Link>
+          </div>
           {/* Centred on the whole window (logo row included), not just the
               main column; never wide enough to touch the logo on the left
               or the buttons on the right. */}
-          <div className="fixed top-3.5 left-1/2 z-50 w-[min(44rem,calc(100vw-36rem))] -translate-x-1/2">
+          <div className="fixed top-3.5 left-1/2 z-50 hidden w-[min(44rem,calc(100vw-36rem))] -translate-x-1/2 lg:block">
             <HeaderSearch />
           </div>
           <div className="flex items-center justify-end gap-1.5">
+            <Link
+              href="/discover"
+              aria-label="Search"
+              className="grid size-9 place-items-center rounded-[7px] text-foreground/60 hover:bg-(--hover) hover:text-foreground lg:hidden"
+            >
+              <SearchIcon className="size-[1.125rem]" />
+            </Link>
             <ThemeToggle />
             <HeaderItem
               href="/messages"
@@ -362,8 +413,34 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="relative z-10">{children}</div>
+        <div className="relative z-10 pb-16 lg:pb-0">{children}</div>
       </div>
+
+      {/* Phones and tablets: the main pages as a tab bar at the bottom. */}
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-14 items-stretch justify-around border-t border-(--line) bg-(--chrome) lg:hidden"
+      >
+        {NAV.filter((n) => MOBILE_TABS.includes(n.href)).map(
+          ({ href, label, icon: Glyph }) => {
+            const on = active(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={on ? "page" : undefined}
+                className={cn(
+                  "flex flex-1 flex-col items-center justify-center gap-0.5 text-[0.625rem]",
+                  on ? "font-semibold text-primary" : "text-foreground/55",
+                )}
+              >
+                <Glyph active={on} className="size-5" />
+                {label}
+              </Link>
+            );
+          },
+        )}
+      </nav>
     </div>
   );
 }

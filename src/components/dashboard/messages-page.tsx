@@ -5,7 +5,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
 import { SearchBox } from "@/components/dashboard/ui";
-import { CampaignsIcon, PhotoIcon, SendIcon } from "@/components/icons";
+import {
+  CampaignsIcon,
+  ChevronRightIcon,
+  PhotoIcon,
+  SendIcon,
+} from "@/components/icons";
 import {
   conversations as seed,
   type Conversation,
@@ -26,6 +31,8 @@ export function MessagesPage() {
     seed.map((c, k) => (k === 0 ? { ...c, unread: 0 } : c)),
   );
   const [openId, setOpenId] = useState(seed[0].id);
+  // Phones show one side at a time: the list, or the open chat.
+  const [showChat, setShowChat] = useState(false);
   const [q, setQ] = useState("");
   const [draft, setDraft] = useState("");
   const end = useRef<HTMLDivElement>(null);
@@ -49,6 +56,7 @@ export function MessagesPage() {
 
   const choose = (id: string) => {
     setOpenId(id);
+    setShowChat(true);
     setChats((cs) => cs.map((c) => (c.id === id ? { ...c, unread: 0 } : c)));
   };
 
@@ -73,9 +81,14 @@ export function MessagesPage() {
       <h1 className="mb-3 border-b border-(--line) pb-3 text-base font-semibold text-foreground">
         Messages
       </h1>
-      <div className="grid h-[calc(100dvh-12.5rem)] min-h-[32rem] grid-cols-[20rem_minmax(0,1fr)] overflow-hidden rounded-[7px] bg-(--card)">
+      <div className="grid h-[calc(100dvh-12.5rem)] min-h-[28rem] grid-cols-1 overflow-hidden rounded-[7px] bg-(--card) lg:grid-cols-[20rem_minmax(0,1fr)]">
         {/* Conversations */}
-        <div className="flex min-h-0 flex-col border-r border-(--line)">
+        <div
+          className={cn(
+            "min-h-0 flex-col border-(--line) lg:flex lg:border-r",
+            showChat ? "hidden" : "flex",
+          )}
+        >
           <div className="p-4">
             <SearchBox
               value={q}
@@ -148,9 +161,21 @@ export function MessagesPage() {
         {/* The open chat */}
         <section
           aria-label={`Conversation with ${open.with.name}`}
-          className="flex min-h-0 flex-col"
+          className={cn(
+            "min-h-0 flex-col lg:flex",
+            showChat ? "flex" : "hidden",
+          )}
         >
-          <header className="flex items-center gap-3 border-b border-(--line) px-6 py-4">
+          <header className="flex items-center gap-3 border-b border-(--line) px-4 py-3 lg:px-6 lg:py-4">
+            {/* Phones: back to the list of chats. */}
+            <button
+              type="button"
+              onClick={() => setShowChat(false)}
+              aria-label="Back to messages"
+              className="-ml-1 grid size-9 place-items-center rounded-[7px] text-foreground/70 hover:bg-(--hover) lg:hidden"
+            >
+              <ChevronRightIcon className="size-5 rotate-180" />
+            </button>
             <Avatar person={open.with} />
             <div className="min-w-0 flex-1">
               <Name

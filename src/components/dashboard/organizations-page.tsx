@@ -41,7 +41,7 @@ export function OrganizationsPage() {
         }
       />
       {list.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {list.map((o) => (
             <Panel key={o.id} as="article" className="flex flex-col">
               <div className="flex items-start gap-4">

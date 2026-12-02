@@ -36,7 +36,7 @@ export function Profile() {
   const own = posts.filter((p) => p.author.handle === person.handle);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-3 px-3 pt-3 pb-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-3 pb-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 space-y-3">
         {/* Header */}
         <section className="overflow-hidden rounded-[7px] bg-(--card)">
@@ -50,15 +50,15 @@ export function Profile() {
               className="absolute top-0 right-0 size-44 -rotate-90 opacity-70"
             />
           </div>
-          <div className="px-8 pb-8">
-            <div className="relative -mt-14 flex items-end justify-between gap-4">
+          <div className="px-4 pb-6 sm:px-8 sm:pb-8">
+            <div className="relative -mt-14 flex flex-wrap items-end justify-between gap-4">
               <Avatar
                 person={person}
                 size="xl"
                 ring
                 className="ring-4 ring-offset-4"
               />
-              <div className="flex min-w-[17rem] gap-2">
+              <div className="flex w-full gap-2 sm:w-auto sm:min-w-[17rem]">
                 <FollowButton big />
                 <button
                   type="button"
@@ -84,7 +84,7 @@ export function Profile() {
               {stats.map((s) => (
                 <div
                   key={s.label}
-                  className="min-w-28 rounded-[7px] bg-(--hover) px-5 py-3"
+                  className="min-w-0 flex-1 rounded-[7px] bg-(--hover) px-3 py-3 sm:min-w-28 sm:flex-none sm:px-5"
                 >
                   <dd className="[font-family:Cambria,Georgia,serif] text-2xl font-semibold text-foreground">
                     {s.value}
