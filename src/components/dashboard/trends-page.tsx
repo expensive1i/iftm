@@ -83,6 +83,7 @@ export function TrendsPage() {
             Trending in Nigeria
           </h2>
           <FilterSelect
+            filled
             label="Topics"
             value={topic}
             onChange={setTopic}

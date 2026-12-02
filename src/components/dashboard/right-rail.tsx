@@ -21,7 +21,7 @@ import { groups, suggestions, trending } from "@/lib/dashboard/sample";
 export function RightRail() {
   const featured = groups[0];
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <FeatureBanner
         href="/trends"
         title="Nigeria 2026 Budget"
@@ -30,14 +30,14 @@ export function RightRail() {
         regions={NIGERIA_ZONES}
         live={[411, 339]}
       />
-      <section className="rounded-[7px] border border-(--line) bg-(--card) px-5 py-4">
+      <section className="rounded-[7px] bg-(--card) px-4 py-3">
         <h2 className="flex items-center gap-2 text-[0.9375rem] font-semibold text-foreground">
-          <Icon icon={AnalyticsUpIcon} className="text-primary" />
+          <Icon icon={AnalyticsUpIcon} className="text-(--ink-accent)" />
           Trending this week
         </h2>
         <ol className="mt-3 divide-y divide-(--line)">
           {trending.map((t, k) => (
-            <li key={t.tag} className="flex items-center gap-3 py-2.5">
+            <li key={t.tag} className="flex items-center gap-2.5 py-2">
               <span className="w-4 shrink-0 text-sm font-semibold text-foreground/40">
                 {k + 1}
               </span>
@@ -52,20 +52,20 @@ export function RightRail() {
         </ol>
         <Link
           href="/trends"
-          className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary"
+          className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-(--ink-accent)"
         >
           See all trends
           <Icon icon={ArrowUpRight01Icon} className="size-4" />
         </Link>
       </section>
 
-      <section className="rounded-[7px] border border-(--line) bg-(--card) px-5 py-4">
+      <section className="rounded-[7px] bg-(--card) px-4 py-3">
         <h2 className="text-[0.9375rem] font-semibold text-foreground">
           Trackers to follow
         </h2>
         <ul className="mt-3 divide-y divide-(--line)">
           {suggestions.map((p) => (
-            <li key={p.handle} className="flex items-center gap-3 py-2.5">
+            <li key={p.handle} className="flex items-center gap-2.5 py-2">
               <Avatar person={p} size="sm" />
               <span className="min-w-0 flex-1">
                 <Name
@@ -82,7 +82,7 @@ export function RightRail() {
         </ul>
       </section>
 
-      <section className="overflow-hidden rounded-[7px] border border-(--line) bg-(--card)">
+      <section className="overflow-hidden rounded-[7px] bg-(--card)">
         <div className="relative aspect-[2/1]">
           <Image
             src={featured.photo}
@@ -95,7 +95,7 @@ export function RightRail() {
             Featured group
           </span>
         </div>
-        <div className="px-5 py-4">
+        <div className="px-4 py-3">
           <p className="text-[0.9375rem] font-semibold text-foreground">
             {featured.name}
           </p>
@@ -104,7 +104,7 @@ export function RightRail() {
           </p>
           <Link
             href="/groups"
-            className="mt-4 flex h-10 items-center justify-center rounded-[7px] bg-(--tint) text-sm font-semibold text-primary transition-colors hover:bg-(--tint-strong)"
+            className="mt-4 flex h-10 items-center justify-center rounded-[7px] bg-(--pill) text-sm font-semibold text-(--ink-accent) transition-colors hover:bg-(--tint-strong)"
           >
             Join group
           </Link>

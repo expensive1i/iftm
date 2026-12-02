@@ -39,7 +39,7 @@ export function OrganizationsPage() {
         placeholder="Find an organisation by name, type or place"
       />
       {list.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           {list.map((o) => (
             <Panel key={o.id} as="article" className="flex flex-col">
               <div className="flex items-start gap-4">

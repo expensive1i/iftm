@@ -69,11 +69,11 @@ export function MessagesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[var(--page-max,72rem)] px-8 pt-6 pb-8 transition-[max-width] duration-300">
+    <div className="px-3 pt-3 pb-3">
       <h1 className="mb-5 border-b border-(--line) pb-5 text-xl font-semibold text-foreground">
         Messages
       </h1>
-      <div className="grid h-[calc(100dvh-12.5rem)] min-h-[32rem] grid-cols-[20rem_minmax(0,1fr)] overflow-hidden rounded-[7px] border border-(--line) bg-(--card)">
+      <div className="grid h-[calc(100dvh-12.5rem)] min-h-[32rem] grid-cols-[20rem_minmax(0,1fr)] overflow-hidden rounded-[7px] bg-(--card)">
         {/* Conversations */}
         <div className="flex min-h-0 flex-col border-r border-(--line)">
           <div className="p-4">
@@ -81,6 +81,7 @@ export function MessagesPage() {
               value={q}
               onChange={setQ}
               placeholder="Search messages"
+              filled
             />
           </div>
           <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">

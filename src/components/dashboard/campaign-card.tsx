@@ -26,7 +26,7 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
   return (
     <Link
       href={`/campaigns/${c.id}`}
-      className="flex h-full flex-col overflow-hidden rounded-[7px] border border-(--line) bg-(--card)"
+      className="flex h-full flex-col overflow-hidden rounded-[7px] bg-(--card)"
     >
       <div className="relative m-3 mb-0 aspect-[16/9] shrink-0 overflow-hidden rounded-[5px] bg-(--subtle)">
         {c.cover && (
@@ -104,7 +104,7 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
 export function CampaignGrid({ children }: { children: ReactNode }) {
   return (
     <div className="@container">
-      <div className="grid gap-4 @2xl:grid-cols-2">{children}</div>
+      <div className="grid gap-3 @2xl:grid-cols-2">{children}</div>
     </div>
   );
 }

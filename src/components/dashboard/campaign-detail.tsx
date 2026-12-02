@@ -47,8 +47,8 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
   };
 
   return (
-    <div className="mx-auto grid max-w-[var(--page-max,72rem)] grid-cols-[minmax(0,1fr)_20rem] gap-6 px-8 pt-6 pb-10 transition-[max-width] duration-300">
-      <div className="min-w-0 space-y-5">
+    <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-3 px-3 pt-3 pb-6">
+      <div className="min-w-0 space-y-3">
         <nav
           aria-label="Breadcrumb"
           className="flex items-center gap-1 text-sm text-muted"
@@ -60,7 +60,7 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
           <span className="truncate text-foreground">{c.title}</span>
         </nav>
 
-        <article className="overflow-hidden rounded-[7px] border border-(--line) bg-(--card)">
+        <article className="overflow-hidden rounded-[7px] bg-(--card)">
           {c.cover && (
             <div className="relative aspect-[16/7] bg-(--subtle)">
               <Image
@@ -189,7 +189,7 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
       </div>
 
       <aside>
-        <div className="sticky top-22 space-y-5">
+        <div className="sticky top-19 space-y-3">
           <Panel>
             <h2 className="text-[0.9375rem] font-semibold text-foreground">
               The money

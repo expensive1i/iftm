@@ -102,10 +102,10 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={dark}
-      className="my-auto flex h-12 w-20 flex-col items-center justify-center gap-0.5 rounded-[7px] text-xs text-foreground/55 transition-colors hover:text-foreground"
+      title={dark ? "Light mode" : "Dark mode"}
+      className="grid size-9 place-items-center rounded-[7px] text-foreground/60 transition-colors hover:bg-(--hover) hover:text-foreground"
     >
-      <SunMoon dark={dark} className="size-6" />
-      {dark ? "Dark" : "Light"}
+      <SunMoon dark={dark} className="size-[1.125rem]" />
     </button>
   );
 }

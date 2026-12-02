@@ -24,7 +24,7 @@ export function FollowButton({ big }: { big?: boolean }) {
           ? "bg-(--hover) text-foreground"
           : big
             ? "bg-primary text-white hover:bg-primary-hover"
-            : "bg-(--tint) text-primary hover:bg-(--tint-strong)",
+            : "bg-(--pill) text-(--ink-accent) hover:opacity-85",
       )}
     >
       {on && <Icon icon={Tick02Icon} strokeWidth={2.4} className="size-3.5" />}

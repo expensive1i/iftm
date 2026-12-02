@@ -2,28 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
-import {
-  FEED_TABS,
-  setFeedTab,
-  useFeedTab,
-} from "@/components/dashboard/feed-tab";
-import { Avatar } from "@/components/dashboard/avatar";
+import { Avatar, Name } from "@/components/dashboard/avatar";
 import {
   CampaignsIcon,
-  ChevronRightIcon,
   DiscoverIcon,
-  FollowingIcon,
-  ForYouIcon,
   GroupsIcon,
   HomeIcon,
   MessagesIcon,
-  NearMeIcon,
   NotificationsIcon,
   OrganizationsIcon,
-  PlusIcon,
+  SearchIcon,
   SavedIcon,
   SidebarIcon,
   TrendsIcon,
@@ -38,7 +29,8 @@ import {
   useDashboardTheme,
 } from "@/components/dashboard/theme-toggle";
 import { unreadMessages, unreadNotifications } from "@/lib/dashboard/inbox";
-import { groups, me } from "@/lib/dashboard/sample";
+import { setPendingSearch } from "@/lib/dashboard/search";
+import { groups, me, profile } from "@/lib/dashboard/sample";
 import { cn } from "@/lib/utils";
 
 /*
@@ -51,11 +43,31 @@ import { cn } from "@/lib/utils";
  * logo (or Ctrl/⌘ + B) and remembers how you left it. Folded, each icon
  * shows its name beside it on hover. All icons are our own soft set.
  */
-const NAV: { href: string; label: string; icon: IconComponent }[] = [
+const NAV: {
+  href: string;
+  label: string;
+  icon: IconComponent;
+  /** A small count badge, e.g. new campaigns, and its colour. */
+  count?: number;
+  tone?: string;
+}[] = [
   { href: "/feed", label: "Feed", icon: HomeIcon },
   { href: "/trends", label: "Trends", icon: TrendsIcon },
+  {
+    href: "/campaigns",
+    label: "Campaigns",
+    icon: CampaignsIcon,
+    count: 4,
+    tone: "bg-primary",
+  },
   { href: "/discover", label: "Discover", icon: DiscoverIcon },
-  { href: "/groups", label: "Groups", icon: GroupsIcon },
+  {
+    href: "/groups",
+    label: "Groups",
+    icon: GroupsIcon,
+    count: 2,
+    tone: "bg-[#7C3AED]",
+  },
   { href: "/organizations", label: "Organizations", icon: OrganizationsIcon },
   { href: "/saved", label: "Saved", icon: SavedIcon },
 ];
@@ -81,39 +93,29 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [collapsed]);
 
-  // Labels fade out as the rail narrows, and back in as it opens.
-  const fade = cn(
-    "whitespace-nowrap transition-opacity",
-    EASE,
-    collapsed ? "pointer-events-none opacity-0" : "opacity-100",
-  );
-
   return (
     <div
       className="dash flex min-h-dvh"
       // Pages cap their width with this; folding the sidebar frees 12rem,
       // so the content widens by the same and the side margins hold.
-      style={
-        {
-          "--page-max": collapsed ? "84rem" : "72rem",
-          "--side-w": collapsed ? "5rem" : "17rem",
-        } as CSSProperties
-      }
+      style={{} as CSSProperties}
     >
-      {/* Sidebar */}
+      {/* Sidebar, in the reference's style: the logo row joins the top
+          bar; below it, on the page grey, a profile card, a menu card
+          (solid pill for the current page, small count badges, then your
+          groups). Scrolls inside when the window
+          is short. Folded, only icons and photos show, with hover names. */}
       <aside
         className={cn(
-          "sticky top-0 z-40 flex h-dvh shrink-0 flex-col bg-(--chrome) px-4 py-6 transition-[width]",
+          "sticky top-0 z-40 flex h-dvh shrink-0 flex-col bg-(--page) transition-[width]",
           EASE,
           collapsed ? "w-20" : "w-[17rem]",
         )}
       >
-        {/* Logo and the fold button. Folded, the logo becomes the mark
-            and the button sits under it. */}
         <div
           className={cn(
-            "flex items-center",
-            collapsed ? "flex-col gap-4" : "justify-between pl-2",
+            "flex h-16 shrink-0 items-center bg-(--chrome)",
+            collapsed ? "justify-center" : "justify-between pr-3 pl-5",
           )}
         >
           <Link href="/feed" aria-label="Follow The Money home">
@@ -124,7 +126,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 width={790}
                 height={731}
                 priority
-                className="h-9 w-auto"
+                className="h-8 w-auto"
               />
             ) : (
               <>
@@ -134,163 +136,189 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   width={2442}
                   height={814}
                   priority
-                  className="logo-on-light h-10 w-auto"
+                  className="logo-on-light h-9 w-auto"
                 />
                 <Image
                   src="/brand/ftm-logo-white.png"
                   alt=""
                   width={2442}
                   height={814}
-                  className="logo-on-dark h-10 w-auto"
+                  className="logo-on-dark h-9 w-auto"
                 />
               </>
             )}
           </Link>
-          <Tip
-            label={collapsed ? "Open sidebar" : "Close sidebar"}
-            keys="Ctrl B"
-          >
-            <button
-              type="button"
-              onClick={toggle}
-              aria-label={collapsed ? "Open sidebar" : "Close sidebar"}
-              aria-expanded={!collapsed}
-              className="flex size-10 items-center justify-center rounded-[7px] text-foreground/50 transition-colors hover:bg-(--hover) hover:text-foreground"
-            >
-              <SidebarIcon collapsed={collapsed} className="size-[1.375rem]" />
-            </button>
-          </Tip>
+          {!collapsed && <FoldButton collapsed={false} onClick={toggle} />}
         </div>
 
-        <nav className="mt-7" aria-label="Dashboard">
-          <ul className="space-y-1">
-            {NAV.map(({ href, label, icon: Glyph }) => {
-              const on = active(href);
-              return (
-                <li key={href}>
-                  <Tip label={label} show={collapsed}>
+        <div
+          className={cn(
+            "min-h-0 flex-1 space-y-3 px-3 py-3",
+            collapsed
+              ? "overflow-visible"
+              : "[scrollbar-width:thin] overflow-y-auto",
+          )}
+        >
+          {collapsed && (
+            <div className="flex justify-center">
+              <FoldButton collapsed onClick={toggle} />
+            </div>
+          )}
+
+          {/* You */}
+          <Link
+            href="/profile"
+            aria-label={collapsed ? "Your profile" : undefined}
+            className={cn(
+              "block rounded-[7px] bg-(--card)",
+              collapsed ? "grid place-items-center p-2" : "p-3",
+            )}
+          >
+            <span className="flex items-center gap-2.5">
+              <Avatar person={me} size="md" />
+              {!collapsed && (
+                <span className="min-w-0">
+                  <Name
+                    person={me}
+                    className="text-[0.8125rem] font-semibold text-foreground"
+                  />
+                  <span className="block truncate text-[0.6875rem] text-muted">
+                    @{me.handle}
+                  </span>
+                </span>
+              )}
+            </span>
+            {!collapsed && (
+              <span className="mt-3 grid grid-cols-3 border-t border-(--line) pt-2.5 text-center">
+                {profile.stats.map((st) => (
+                  <span key={st.label}>
+                    <span className="block text-[0.8125rem] font-semibold text-foreground">
+                      {st.value}
+                    </span>
+                    <span className="block text-[0.625rem] text-muted">
+                      {st.label}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            )}
+          </Link>
+
+          {/* Menu and your groups */}
+          <div className="rounded-[7px] bg-(--card) p-2">
+            <nav aria-label="Dashboard">
+              <ul className="space-y-0.5">
+                {NAV.map(({ href, label, icon: Glyph, count, tone }) => {
+                  const on = active(href);
+                  return (
+                    <li key={href}>
+                      <Tip label={label} show={collapsed}>
+                        <Link
+                          href={href}
+                          aria-current={on ? "page" : undefined}
+                          aria-label={collapsed ? label : undefined}
+                          className={cn(
+                            "relative flex h-9 items-center gap-2.5 overflow-hidden rounded-[7px] text-[0.8125rem] transition-colors",
+                            collapsed ? "justify-center" : "px-2.5",
+                            on
+                              ? "bg-(--nav-on-bg) font-semibold text-(--nav-on-ink)"
+                              : "text-foreground/70 hover:bg-(--hover) hover:text-foreground",
+                          )}
+                        >
+                          <Glyph
+                            active={on}
+                            className="size-[1.125rem] shrink-0"
+                          />
+                          {!collapsed && (
+                            <span className="flex-1 truncate">{label}</span>
+                          )}
+                          {count !== undefined &&
+                            (collapsed ? (
+                              <span
+                                className={cn(
+                                  "absolute top-1.5 right-2.5 size-2 rounded-full",
+                                  tone,
+                                )}
+                              />
+                            ) : (
+                              <span
+                                className={cn(
+                                  "grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full px-1 text-[0.625rem] font-bold text-white",
+                                  // On the active (solid) item, a soft white
+                                  // backing so the count doesn't blend in.
+                                  on ? "bg-white/25" : tone,
+                                )}
+                              >
+                                {count}
+                              </span>
+                            ))}
+                        </Link>
+                      </Tip>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+
+            <hr className="mx-1 my-2.5 border-(--line)" />
+
+            {!collapsed && (
+              <p className="px-2.5 pb-1.5 text-[0.625rem] font-semibold tracking-wider text-muted uppercase">
+                My groups
+              </p>
+            )}
+            <ul className="space-y-0.5">
+              {groups.map((g) => (
+                <li key={g.name}>
+                  <Tip label={g.name} show={collapsed}>
                     <Link
-                      href={href}
-                      aria-current={on ? "page" : undefined}
-                      aria-label={collapsed ? label : undefined}
+                      href="/groups"
+                      aria-label={collapsed ? g.name : undefined}
                       className={cn(
-                        "flex h-12 items-center gap-3.5 overflow-hidden rounded-[7px] px-3 text-[0.9375rem] transition-colors",
-                        on
-                          ? "bg-(--tint) font-semibold text-primary"
-                          : "text-foreground/70 hover:bg-(--hover) hover:text-foreground",
+                        "flex h-9 items-center gap-2.5 rounded-[7px] hover:bg-(--hover)",
+                        collapsed ? "justify-center" : "px-2.5",
                       )}
                     >
-                      <Glyph active={on} className="size-6 shrink-0" />
-                      <span className={fade}>{label}</span>
+                      <span className="relative size-6 shrink-0 overflow-hidden rounded-[5px]">
+                        <Image
+                          src={g.photo}
+                          alt=""
+                          fill
+                          sizes="24px"
+                          className="object-cover"
+                        />
+                      </span>
+                      {!collapsed && (
+                        <span className="truncate text-[0.8125rem] font-medium text-foreground">
+                          {g.name}
+                        </span>
+                      )}
                     </Link>
                   </Tip>
                 </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        {/* A fine line between the menu and your groups */}
-        <hr className="mx-3 mt-6 border-(--line)" />
-
-        <div className="mt-5 flex-1">
-          <p
-            className={cn(
-              "flex h-5 items-center justify-between px-3 text-xs font-semibold text-muted",
-              fade,
+              ))}
+            </ul>
+            {!collapsed && (
+              <Link
+                href="/groups"
+                className="mt-1 block px-2.5 py-1.5 text-xs font-medium text-muted hover:text-foreground"
+              >
+                View all
+              </Link>
             )}
-          >
-            My groups
-            <span className="text-[0.6875rem]">{groups.length}</span>
-          </p>
-          <ul className="mt-2 space-y-0.5">
-            {groups.map((g) => (
-              <li key={g.name}>
-                <Tip label={g.name} show={collapsed}>
-                  <Link
-                    href="/groups"
-                    aria-label={collapsed ? g.name : undefined}
-                    className="flex items-center gap-3 overflow-hidden rounded-[7px] px-1.5 py-1.5 hover:bg-(--hover)"
-                  >
-                    <span className="relative size-9 shrink-0 overflow-hidden rounded-full">
-                      <Image
-                        src={g.photo}
-                        alt=""
-                        fill
-                        sizes="36px"
-                        className="object-cover"
-                      />
-                    </span>
-                    <span className={cn("min-w-0", fade)}>
-                      <span className="block truncate text-sm font-medium text-foreground">
-                        {g.name}
-                      </span>
-                      <span className="block text-xs text-muted">
-                        {g.members}
-                      </span>
-                    </span>
-                  </Link>
-                </Tip>
-              </li>
-            ))}
-          </ul>
-          <Link
-            href="/groups"
-            tabIndex={collapsed ? -1 : undefined}
-            className={cn(
-              "mt-2 inline-flex h-8 items-center gap-1 rounded-[7px] px-3 text-sm font-semibold text-primary hover:bg-(--tint)",
-              fade,
-            )}
-          >
-            See all
-            <ChevronRightIcon className="size-4" />
-          </Link>
+          </div>
         </div>
-
-        {/* New campaign: a light row with a small red + rather than a
-            heavy red block; folded, just the red circle. */}
-        <hr className="mx-3 border-(--line)" />
-        <Tip label="New campaign" show={collapsed}>
-          <Link
-            href="/campaigns/new"
-            aria-label={collapsed ? "New campaign" : undefined}
-            className="mt-3 flex h-12 items-center gap-3 overflow-hidden rounded-[7px] px-2 transition-colors hover:bg-(--tint)"
-          >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-white">
-              <PlusIcon className="size-[1.125rem]" />
-            </span>
-            <span className={cn("min-w-0", fade)}>
-              <span className="block text-sm font-semibold text-foreground">
-                New campaign
-              </span>
-              <span className="block text-xs text-muted">
-                Rally people around a cause
-              </span>
-            </span>
-          </Link>
-        </Tip>
       </aside>
 
-      {/* The page sits in the frame like a rounded panel: 20px curves at
-          both top corners, with the edge line following them (near-white in
-          light, black in dark). Fixed, so it holds while
-          you scroll, and it follows the sidebar as it folds. The chrome
-          colour spread around it covers content passing under the corner. */}
-      <div
-        aria-hidden
-        className={cn(
-          "pointer-events-none fixed top-16 right-0 bottom-0 left-(--side-w) z-20 rounded-t-[20px] border-x border-t border-(--chrome-line) shadow-[0_0_0_24px_var(--chrome)] transition-[left]",
-          EASE,
-        )}
-      />
       <div className="relative min-w-0 flex-1">
         {/* Top bar: white with a fine line under it. The page title on the
             left; on the feed, LinkedIn-style tabs in the middle; on the
             right Messages, Notifications, and your round photo. Items are our own icon over a small label; the current
             one turns solid and red. */}
-        <header className="sticky top-0 z-30 flex h-16 items-stretch gap-6 bg-(--chrome) px-8">
-          <HeaderTabs path={path} />
-          <div className="ml-auto flex items-stretch">
+        <header className="sticky top-0 z-30 grid h-16 grid-cols-[1fr_minmax(0,40rem)_1fr] items-center gap-6 bg-(--chrome) px-8">
+          <div />
+          <HeaderSearch />
+          <div className="flex items-center justify-end gap-1.5">
             <ThemeToggle />
             <HeaderItem
               href="/messages"
@@ -310,7 +338,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               href="/profile"
               aria-current={active("/profile") ? "page" : undefined}
               aria-label="Your profile"
-              className="group my-auto ml-3 flex size-12 items-center justify-center rounded-full"
+              className="group ml-2 flex items-center justify-center rounded-full"
             >
               {/* Your photo inside a dotted ring, like "Your report" on the
                   feed; the ring turns full red on your profile or on hover. */}
@@ -366,9 +394,9 @@ function Tip({
 }
 
 /**
- * A top-bar link (Messages, Notifications): our icon over a small label,
- * solid on a soft red tint when you're on that page, with a small red
- * count while something is unread.
+ * A compact top-bar icon button (Messages, Notifications): a small
+ * rounded square with a hairline edge; the icon turns solid and red when
+ * you're on that page, with a small red count while something is unread.
  */
 function HeaderItem({
   href,
@@ -388,68 +416,77 @@ function HeaderItem({
       href={href}
       aria-current={on ? "page" : undefined}
       aria-label={count ? `${label} (${count} unread)` : label}
+      title={label}
       className={cn(
-        "my-auto flex h-12 w-24 flex-col items-center justify-center gap-0.5 rounded-[7px] text-xs transition-colors",
+        "relative grid size-9 place-items-center rounded-[7px] transition-colors",
         on
-          ? "font-semibold text-primary"
-          : "text-foreground/55 hover:text-foreground",
+          ? "text-primary"
+          : "text-foreground/60 hover:bg-(--hover) hover:text-foreground",
       )}
     >
+      {/* The count sits on the icon's top-right corner, touching it. */}
       <span className="relative">
-        <Glyph active={on} className="size-6" />
+        <Glyph active={on} className="size-[1.125rem]" />
         {count > 0 && !on && (
-          <span className="absolute -top-1 -right-2 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] leading-none font-bold text-white ring-2 ring-(--card)">
+          <span className="absolute -top-[5px] -right-[7px] grid h-[15px] min-w-[15px] place-items-center rounded-full bg-primary px-[3px] text-[0.5625rem] leading-none font-bold text-white ring-2 ring-(--chrome)">
             {count}
           </span>
         )}
       </span>
-      {label}
     </Link>
   );
 }
 
-const TAB_ICONS: Record<(typeof FEED_TABS)[number], IconComponent> = {
-  "For you": ForYouIcon,
-  Following: FollowingIcon,
-  Campaigns: CampaignsIcon,
-  "Near me": NearMeIcon,
-};
-
 /**
- * The top bar's main links, on every page, LinkedIn-style: icon over
- * label, solid on a soft tint when current. For you, Following and Near me
- * open the feed on that view; Campaigns opens the campaigns pages (and
- * stays lit on a campaign and on New campaign).
+ * The top bar's search: one slim box in the middle. Enter takes you to
+ * Discover with your words already in its search.
  */
-function HeaderTabs({ path }: { path: string }) {
-  const tab = useFeedTab();
-  const onFeed = path === "/feed";
+function HeaderSearch() {
+  const router = useRouter();
+  const [q, setQ] = useState("");
   return (
-    <nav aria-label="Main" className="mx-auto flex items-stretch gap-1">
-      {FEED_TABS.map((t) => {
-        const toCampaigns = t === "Campaigns";
-        const on = toCampaigns
-          ? path === "/campaigns" || path.startsWith("/campaigns/")
-          : onFeed && tab === t;
-        const Glyph = TAB_ICONS[t];
-        return (
-          <Link
-            key={t}
-            href={toCampaigns ? "/campaigns" : "/feed"}
-            onClick={toCampaigns ? undefined : () => setFeedTab(t)}
-            aria-current={on ? "page" : undefined}
-            className={cn(
-              "my-auto flex h-12 w-24 flex-col items-center justify-center gap-0.5 rounded-[7px] text-xs transition-colors",
-              on
-                ? "font-semibold text-primary"
-                : "text-foreground/55 hover:text-foreground",
-            )}
-          >
-            <Glyph active={on} className="size-6" />
-            {t}
-          </Link>
-        );
-      })}
-    </nav>
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setPendingSearch(q.trim());
+        router.push("/discover");
+      }}
+      className="relative w-full"
+    >
+      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-foreground/45" />
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search campaigns, people, groups"
+        aria-label="Search"
+        className="h-9 w-full rounded-full bg-(--hover) pr-4 pl-10 text-[0.8125rem] outline-none placeholder:text-foreground/45 focus:bg-(--card) focus:shadow-[0_0_0_1.5px_var(--primary)]"
+      />
+    </form>
+  );
+}
+
+/** The panel button that folds or opens the sidebar (also Ctrl/⌘ + B). */
+function FoldButton({
+  collapsed,
+  onClick,
+}: {
+  collapsed: boolean;
+  onClick: () => void;
+}) {
+  const label = collapsed ? "Open sidebar" : "Close sidebar";
+  return (
+    <Tip label={label} keys="Ctrl B">
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        aria-expanded={!collapsed}
+        className="grid size-9 place-items-center rounded-[7px] text-foreground/50 transition-colors hover:bg-(--hover) hover:text-foreground"
+      >
+        <SidebarIcon collapsed={collapsed} className="size-5" />
+      </button>
+    </Tip>
   );
 }

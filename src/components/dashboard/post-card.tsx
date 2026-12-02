@@ -9,7 +9,6 @@ import {
   CommentIcon,
   HeartIcon,
   MoreIcon,
-  NearMeIcon,
   SavedIcon,
   ShareIcon,
   type IconComponent,
@@ -49,50 +48,47 @@ export function PostCard({ post }: { post: Post }) {
   const many = (post.photos?.length ?? 0) > 1;
 
   return (
-    <article className="rounded-[7px] border border-(--line) bg-(--card) px-5 pt-4 pb-3">
+    <article className="rounded-[7px] bg-(--card) px-4 pt-3 pb-2">
       {/* Header */}
-      <header className="flex items-start gap-3">
-        <Avatar person={post.author} />
+      <header className="flex items-center gap-2.5">
+        <Avatar person={post.author} size="sm" />
         <div className="min-w-0 flex-1">
           <Name
             person={post.author}
-            className="text-[0.9375rem] font-semibold text-foreground"
+            className="text-sm font-semibold text-foreground"
           />
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
-            <span>{post.author.role}</span>
-            <span aria-hidden>·</span>
-            <NearMeIcon className="size-3.5" />
-            <span>{post.author.place}</span>
-            <span aria-hidden>·</span>
+          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
             <span>{post.time}</span>
+            <span aria-hidden>·</span>
+            <span>{post.author.place}</span>
           </p>
         </div>
         <button
           type="button"
           aria-label="More"
-          className="grid size-9 place-items-center rounded-full text-muted hover:bg-(--hover) hover:text-foreground"
+          className="grid size-8 place-items-center rounded-full text-muted hover:bg-(--hover) hover:text-foreground"
         >
-          <MoreIcon className="size-5" />
+          <MoreIcon className="size-4" />
         </button>
       </header>
 
       {/* Body */}
       <div className="mt-3">
         {post.campaign && (
-          <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-(--tint) py-1 pr-3 pl-2 text-xs font-semibold text-primary">
-            <CampaignsIcon className="size-3.5" />
+          <p className="mb-2 inline-flex items-center gap-1 rounded-full bg-(--pill) py-px pr-2 pl-1.5 text-[0.625rem] font-semibold text-(--ink-accent)">
+            <CampaignsIcon className="size-3" />
             {post.campaign}
           </p>
         )}
         {post.title && (
-          <h2 className="[font-family:Cambria,Georgia,serif] text-lg/6 font-medium text-foreground">
+          <h2 className="text-[0.9375rem]/6 font-semibold text-foreground">
             {post.title}
           </h2>
         )}
         <p
           ref={measure}
           className={cn(
-            "mt-1.5 text-[0.9375rem]/7 text-foreground/75",
+            "mt-1 text-sm/6 text-foreground/75",
             !more && "line-clamp-3",
           )}
         >
@@ -102,7 +98,7 @@ export function PostCard({ post }: { post: Post }) {
           <button
             type="button"
             onClick={() => setMore((m) => !m)}
-            className="mt-1 text-sm font-semibold text-foreground"
+            className="mt-0.5 text-[0.8125rem] font-semibold text-foreground"
           >
             {more ? "Show less" : "See more"}
           </button>
@@ -116,7 +112,7 @@ export function PostCard({ post }: { post: Post }) {
               key={src}
               className={cn(
                 "relative overflow-hidden rounded-[7px] bg-(--hover)",
-                many ? "aspect-[4/3]" : "aspect-[16/9]",
+                many ? "aspect-[4/3]" : "aspect-[5/2]",
               )}
             >
               <Image
@@ -135,34 +131,14 @@ export function PostCard({ post }: { post: Post }) {
         </div>
       )}
 
-      {/* Liked by */}
-      {post.likedBy && post.likedBy.length > 0 && (
-        <p className="mt-3 flex items-center gap-2 text-xs text-muted">
-          <span className="flex -space-x-1.5">
-            {post.likedBy.map((p) => (
-              <Avatar
-                key={p.handle}
-                person={p}
-                size="xs"
-                className="ring-2 ring-(--card)"
-              />
-            ))}
-          </span>
-          Liked by
-          <span className="font-semibold text-foreground">
-            {post.likedBy[0].name}
-          </span>
-          and others
-        </p>
-      )}
-
       {/* Actions */}
-      <footer className="mt-3 -mb-1 flex items-center gap-1 border-t border-(--line) pt-1.5">
+      <footer className="mt-3 -mb-1 -ml-2 flex items-center gap-0.5">
         <Action
           onClick={() => setLiked((l) => !l)}
           pressed={liked}
           label={fmt(post.likes + (liked ? 1 : 0))}
           name="Like"
+          word="Like"
           icon={HeartIcon}
           className={cn(liked && "text-primary hover:text-primary")}
         />
@@ -171,20 +147,26 @@ export function PostCard({ post }: { post: Post }) {
           pressed={open}
           label={fmt(post.comments.length)}
           name="Comments"
+          word="Comment"
           icon={CommentIcon}
         />
-        <Action label={fmt(post.shares)} name="Share" icon={ShareIcon} />
+        <Action
+          label={fmt(post.shares)}
+          name="Share"
+          word="Share"
+          icon={ShareIcon}
+        />
         <button
           type="button"
           aria-label={saved ? "Saved" : "Save"}
           aria-pressed={saved}
           onClick={() => setSaved((s) => !s)}
           className={cn(
-            "ml-auto grid size-10 place-items-center rounded-[7px] text-foreground/60 hover:bg-(--hover) hover:text-foreground",
+            "ml-auto grid size-8 place-items-center rounded-[7px] text-foreground/60 hover:bg-(--hover) hover:text-foreground",
             saved && "text-primary hover:text-primary",
           )}
         >
-          <SavedIcon active={saved} className="size-5" />
+          <SavedIcon active={saved} className="size-4" />
         </button>
       </footer>
 
@@ -235,6 +217,7 @@ function Action({
   icon: Glyph,
   label,
   name,
+  word,
   onClick,
   pressed,
   className,
@@ -242,6 +225,8 @@ function Action({
   icon: IconComponent;
   label: string;
   name: string;
+  /** Shown after the count: "214 Like". */
+  word: string;
   onClick?: () => void;
   pressed?: boolean;
   className?: string;
@@ -253,12 +238,12 @@ function Action({
       aria-pressed={pressed}
       aria-label={`${name} (${label})`}
       className={cn(
-        "inline-flex h-10 items-center gap-2 rounded-[7px] px-3 text-sm font-medium text-foreground/70 transition-colors hover:bg-(--hover) hover:text-foreground",
+        "inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2 text-[0.8125rem] text-foreground/65 transition-colors hover:bg-(--hover) hover:text-foreground",
         className,
       )}
     >
-      <Glyph active={pressed} className="size-5" />
-      {label}
+      <Glyph active={pressed} className="size-4" />
+      {label} {word}
     </button>
   );
 }

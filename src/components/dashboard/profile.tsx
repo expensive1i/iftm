@@ -36,10 +36,10 @@ export function Profile() {
   const own = posts.filter((p) => p.author.handle === person.handle);
 
   return (
-    <div className="mx-auto grid max-w-[var(--page-max,72rem)] grid-cols-[minmax(0,1fr)_20rem] gap-6 px-8 pt-2 pb-10 transition-[max-width] duration-300">
-      <div className="min-w-0 space-y-5">
+    <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-3 px-3 pt-3 pb-6">
+      <div className="min-w-0 space-y-3">
         {/* Header */}
-        <section className="overflow-hidden rounded-[7px] border border-(--line) bg-(--card)">
+        <section className="overflow-hidden rounded-[7px] bg-(--card)">
           <div className="relative h-44 overflow-hidden bg-(--tint)">
             <div className="absolute -right-16 -bottom-28 size-80 rounded-full bg-(--tint-strong)/40" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -143,7 +143,7 @@ export function Profile() {
             ))}
           </ul>
         ) : (
-          <div className="ftm-rise space-y-5">
+          <div className="ftm-rise space-y-3">
             {own.map((p) => (
               <PostCard key={p.id} post={p} />
             ))}
@@ -152,8 +152,8 @@ export function Profile() {
       </div>
 
       {/* Side */}
-      <aside className="space-y-5">
-        <section className="rounded-[7px] border border-(--line) bg-(--card) p-6">
+      <aside className="space-y-3">
+        <section className="rounded-[7px] bg-(--card) p-6">
           <h2 className="text-[0.9375rem] font-semibold text-foreground">
             About
           </h2>
@@ -174,7 +174,7 @@ export function Profile() {
             </li>
           </ul>
         </section>
-        <section className="rounded-[7px] border border-(--line) bg-(--card) p-6">
+        <section className="rounded-[7px] bg-(--card) p-6">
           <h2 className="text-[0.9375rem] font-semibold text-foreground">
             Campaigns followed
           </h2>

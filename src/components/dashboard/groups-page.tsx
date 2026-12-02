@@ -78,7 +78,7 @@ export function GroupsPage() {
       </FilterBar>
 
       {list.length > 0 ? (
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-3">
           {list.map((g) => (
             <GroupCard key={g.id} group={g} />
           ))}
@@ -104,7 +104,7 @@ export function GroupCard({ group: g }: { group: GroupDetail }) {
           : "Join group";
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-[7px] border border-(--line) bg-(--card)">
+    <article className="flex h-full flex-col overflow-hidden rounded-[7px] bg-(--card)">
       <div className="relative m-3 mb-0 aspect-[16/9] overflow-hidden rounded-[5px] bg-(--subtle)">
         {g.photo && (
           <Image

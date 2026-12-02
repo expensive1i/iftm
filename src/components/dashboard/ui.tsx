@@ -31,14 +31,14 @@ export function PageGrid({
   return (
     <div
       className={cn(
-        "mx-auto grid max-w-[var(--page-max,72rem)] gap-6 px-8 pt-6 pb-10 transition-[max-width] duration-300",
+        "grid gap-3 px-3 pt-3 pb-6",
         aside && "grid-cols-[minmax(0,1fr)_20rem]",
       )}
     >
-      <div className="min-w-0 space-y-5">{children}</div>
+      <div className="min-w-0 space-y-3">{children}</div>
       {aside && (
         <aside>
-          <div className="sticky top-22 space-y-5">{aside}</div>
+          <div className="sticky top-19 space-y-3">{aside}</div>
         </aside>
       )}
     </div>
@@ -56,12 +56,7 @@ export function Panel({
   as?: "section" | "div" | "article";
 }) {
   return (
-    <Tag
-      className={cn(
-        "rounded-[7px] border border-(--line) bg-(--card) p-6",
-        className,
-      )}
-    >
+    <Tag className={cn("rounded-[7px] bg-(--card) p-6", className)}>
       {children}
     </Tag>
   );
@@ -221,22 +216,28 @@ export function SearchBox({
   onChange,
   placeholder,
   className,
+  filled,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
   className?: string;
+  /** Light grey fill, for use inside a white card. */
+  filled?: boolean;
 }) {
   return (
     <label className={cn("relative block", className)}>
       <span className="sr-only">{placeholder}</span>
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2 text-muted" />
+      <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground/45" />
       <input
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-10 w-full rounded-full bg-(--card) pr-4 pl-10 text-sm ring-1 ring-(--line) outline-none placeholder:text-muted focus:ring-primary"
+        className={cn(
+          "h-9 w-full rounded-[7px] pr-4 pl-9 text-[0.8125rem] outline-none placeholder:text-muted focus:shadow-[0_0_0_1.5px_var(--primary)]",
+          filled ? "bg-(--hover)" : "bg-(--card)",
+        )}
       />
     </label>
   );
@@ -250,6 +251,7 @@ export function FilterSelect({
   onChange,
   options,
   className,
+  filled,
 }: {
   label: string;
   /** The "no filter" choice; defaults to "All <label>". Shown in the box
@@ -259,6 +261,8 @@ export function FilterSelect({
   onChange: (v: string) => void;
   options: readonly string[];
   className?: string;
+  /** Light grey fill, for use inside a white card. */
+  filled?: boolean;
 }) {
   return (
     <Select.Root
@@ -268,7 +272,8 @@ export function FilterSelect({
       <Select.Trigger
         aria-label={label}
         className={cn(
-          "inline-flex h-10 min-w-0 items-center justify-between gap-2 rounded-full bg-(--card) pr-3 pl-4 text-left text-sm ring-1 ring-(--line) outline-none focus-visible:ring-primary data-[state=open]:ring-primary",
+          "inline-flex h-9 min-w-0 items-center justify-between gap-2 rounded-[7px] pr-3 pl-3.5 text-left text-[0.8125rem] outline-none focus-visible:shadow-[0_0_0_1.5px_var(--primary)] data-[state=open]:shadow-[0_0_0_1.5px_var(--primary)]",
+          filled ? "bg-(--hover)" : "bg-(--card)",
           value ? "text-foreground" : "text-muted",
           className,
         )}
@@ -320,7 +325,7 @@ export function StatusBadge({ status }: { status: CampaignStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        "inline-flex shrink-0 items-center rounded-full px-2 py-px text-[0.6875rem] font-semibold",
         STATUS_TONE[status],
       )}
     >
@@ -389,6 +394,7 @@ export function SearchSelect({
   onChange,
   options,
   className,
+  filled,
 }: {
   label: string;
   /** The "no filter" choice; defaults to "All <label>". */
@@ -397,6 +403,8 @@ export function SearchSelect({
   onChange: (v: string) => void;
   options: readonly string[];
   className?: string;
+  /** Light grey fill, for use inside a white card. */
+  filled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -439,8 +447,9 @@ export function SearchSelect({
         aria-label={label}
         onClick={toggle}
         className={cn(
-          "inline-flex h-10 w-full items-center justify-between gap-2 rounded-full bg-(--card) pr-3 pl-4 text-left text-sm ring-1 ring-(--line) outline-none focus-visible:ring-primary",
-          open && "ring-primary",
+          "inline-flex h-9 w-full items-center justify-between gap-2 rounded-[7px] pr-3 pl-3.5 text-left text-[0.8125rem] outline-none focus-visible:shadow-[0_0_0_1.5px_var(--primary)]",
+          filled ? "bg-(--hover)" : "bg-(--card)",
+          open && "shadow-[0_0_0_1.5px_var(--primary)]",
           value ? "text-foreground" : "text-muted",
         )}
       >
@@ -543,13 +552,13 @@ export function ExpandingSearch({
     <div
       onClick={() => input.current?.focus()}
       className={cn(
-        "relative h-10 cursor-text overflow-hidden rounded-full bg-(--card) ring-1 transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "relative h-9 cursor-text overflow-hidden rounded-[7px] bg-(--card) transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
         open
           ? cn(width, "ring-primary")
-          : "w-10 ring-(--line) hover:ring-foreground/25",
+          : "w-9 ring-(--line) hover:ring-foreground/25",
       )}
     >
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-[0.6875rem] size-[1.125rem] -translate-y-1/2 text-foreground/60" />
+      <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-foreground/50" />
       <input
         ref={input}
         type="search"
@@ -566,7 +575,7 @@ export function ExpandingSearch({
         aria-label={placeholder}
         placeholder={open ? placeholder : ""}
         className={cn(
-          "h-full w-full bg-transparent pr-4 pl-10 text-sm outline-none placeholder:text-muted",
+          "h-full w-full bg-transparent pr-4 pl-9 text-[0.8125rem] outline-none placeholder:text-muted",
           !open && "cursor-pointer",
         )}
       />

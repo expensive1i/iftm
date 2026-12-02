@@ -1,7 +1,7 @@
 /*
  * The signed-in dashboard's colours, as tokens, for light and dark.
  *
- * Light: a white page, white cards with a near-white hairline border.
+ * Light: a light grey page with plain white cards (no borders).
  * Dark: the sidebar and top bar in near-black ("chrome") with no edge
  * lines, the page in a deep charcoal (never pure black), cards only a touch
  * lighter than the page.
@@ -13,7 +13,7 @@
  * dropdown menus, which open outside the frame, follow the theme too.
  */
 :root {
-  --page: #ffffff;
+  --page: #f8f8fa;
   --chrome: #ffffff;
   --card: #ffffff;
   --line: #eeeef1;
@@ -24,6 +24,13 @@
   --tint: #fdf0f1;
   --tint-strong: #fbe3e5;
   --unread: #fff8f8;
+  /* Decorative icons, tags and soft buttons in the main area: brand red
+     in light; near-white in dark, so dark mode isn't covered in red. */
+  --ink-accent: var(--primary);
+  --pill: var(--tint);
+  /* The current page in the sidebar: a solid pill. */
+  --nav-on-bg: var(--primary);
+  --nav-on-ink: #ffffff;
 }
 
 .dash {
@@ -43,6 +50,10 @@
   --tint: rgb(211 0 15 / 0.16);
   --tint-strong: rgb(211 0 15 / 0.24);
   --unread: rgb(211 0 15 / 0.07);
+  --ink-accent: #ececef;
+  --pill: rgb(255 255 255 / 0.08);
+  --nav-on-bg: rgb(255 255 255 / 0.1);
+  --nav-on-ink: #ffffff;
 
   --background: #141416;
   --surface: #1a1a1d;

@@ -25,7 +25,7 @@ export function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-[7px] border border-(--line) bg-(--card) p-6">
+    <section className="rounded-[7px] bg-(--card) p-6">
       <div className="flex items-start gap-3">
         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-(--tint) text-xs font-bold text-primary">
           {step}

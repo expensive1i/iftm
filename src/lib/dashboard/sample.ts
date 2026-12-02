@@ -40,6 +40,7 @@ export const people: Record<string, Person> = {
     role: "Data journalist",
     place: "Ibadan, Oyo",
     tone: TONES[1],
+    verified: true,
   },
   grace: {
     handle: "grace.eze",
@@ -55,6 +56,7 @@ export const people: Record<string, Person> = {
     role: "Tracker · Education",
     place: "Bauchi",
     tone: TONES[3],
+    verified: true,
   },
   chiamaka: {
     handle: "chiamaka.obi",
@@ -62,6 +64,7 @@ export const people: Record<string, Person> = {
     role: "Budget analyst",
     place: "Abuja",
     tone: TONES[4],
+    verified: true,
   },
   yusuf: {
     handle: "yusuf.danjuma",
@@ -69,6 +72,7 @@ export const people: Record<string, Person> = {
     role: "Tracker · Water",
     place: "Kano",
     tone: TONES[5],
+    verified: true,
   },
 };
 

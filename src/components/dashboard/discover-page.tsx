@@ -26,6 +26,7 @@ import {
   organizations,
 } from "@/lib/dashboard/campaigns";
 import { me, people } from "@/lib/dashboard/sample";
+import { takePendingSearch } from "@/lib/dashboard/search";
 import { cn } from "@/lib/utils";
 
 /*
@@ -38,7 +39,8 @@ const PEOPLE = "People & organisations";
 export function DiscoverPage() {
   // "" = campaigns, or PEOPLE
   const [view, setView] = useState("");
-  const [q, setQ] = useState("");
+  // Starts with whatever was typed in the top bar search, if anything.
+  const [q, setQ] = useState(takePendingSearch);
   const [state, setState] = useState("");
   const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
@@ -93,6 +95,7 @@ export function DiscoverPage() {
           <div className="mt-4 space-y-4">
             <Labelled label="Looking for">
               <FilterSelect
+                filled
                 label="Looking for"
                 allLabel="Campaigns"
                 value={view}
@@ -105,6 +108,7 @@ export function DiscoverPage() {
               <>
                 <Labelled label="State">
                   <SearchSelect
+                    filled
                     label="States"
                     allLabel="All states"
                     value={state}
@@ -114,6 +118,7 @@ export function DiscoverPage() {
                 </Labelled>
                 <Labelled label="Status">
                   <FilterSelect
+                    filled
                     label="Status"
                     allLabel="All statuses"
                     value={status}
