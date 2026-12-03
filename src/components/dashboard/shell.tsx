@@ -414,7 +414,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             >
               <SearchIcon className="size-[1.125rem]" />
             </button>
-            <ThemeToggle />
+            {/* Phones switch the theme from the profile screen. */}
+            <ThemeToggle className="hidden lg:grid" />
             <HeaderItem
               href="/messages"
               label="Messages"

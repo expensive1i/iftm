@@ -131,23 +131,22 @@ function Viewer({
   onClose: () => void;
 }) {
   const [i, setI] = useState(start);
-  const [dir, setDir] = useState<"next" | "prev">("next");
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  // How far the finger has pulled the strip of photos, and whether it's
+  // held (while held, the strip follows the finger with no easing).
   const [drag, setDrag] = useState(0);
-  const downX = useRef<number | null>(null);
+  const [held, setHeld] = useState(false);
+  const down = useRef<{ x: number; t: number } | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const thumbs = useRef<(HTMLButtonElement | null)[]>([]);
   const total = photos.length;
 
   const show = useCallback((k: number) => {
-    setI((x) => {
-      setDir(k > x ? "next" : "prev");
-      return k;
-    });
+    setI(k);
     setZoom(null);
   }, []);
   const go = useCallback(
     (d: 1 | -1) => {
-      setDir(d === 1 ? "next" : "prev");
       setZoom(null);
       setI((x) => (x + d + total) % total);
     },
@@ -179,21 +178,36 @@ function Viewer({
     });
   }, [i]);
 
-  // Swipe / drag: follow the finger, then move on if pulled far enough.
+  // Swipe / drag: the strip follows the finger 1:1 (with a soft pull-back
+  // past the first and last photo); let go past a fifth of the width, or
+  // with a quick flick, and it glides on to the next photo.
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (zoom || total < 2) return;
-    downX.current = e.clientX;
+    // A press on the dark around the photo is a click to close, not a drag.
+    if ((e.target as HTMLElement).dataset.backdrop !== undefined) return;
+    down.current = { x: e.clientX, t: performance.now() };
+    setHeld(true);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (downX.current === null) return;
-    setDrag(e.clientX - downX.current);
+    if (!down.current) return;
+    const dx = e.clientX - down.current.x;
+    const pastEnd = (i === 0 && dx > 0) || (i === total - 1 && dx < 0);
+    setDrag(pastEnd ? dx / 3 : dx);
   };
   const onUp = () => {
-    if (downX.current === null) return;
-    if (drag < -60) go(1);
-    else if (drag > 60) go(-1);
-    downX.current = null;
+    if (!down.current) return;
+    const width = stage.current?.clientWidth ?? 400;
+    const speed = drag / Math.max(1, performance.now() - down.current.t);
+    const far = Math.abs(drag) > width / 5;
+    const flick = Math.abs(drag) > 24 && Math.abs(speed) > 0.35;
+    if (far || flick) {
+      // Swipes stop at the ends instead of wrapping round.
+      const k = drag < 0 ? Math.min(total - 1, i + 1) : Math.max(0, i - 1);
+      if (k !== i) show(k);
+    }
+    down.current = null;
+    setHeld(false);
     setDrag(0);
   };
 
@@ -202,11 +216,12 @@ function Viewer({
       role="dialog"
       aria-modal="true"
       aria-label={`Photo ${i + 1} of ${total}`}
-      className="fixed inset-0 z-[80] flex bg-black/95 text-white"
+      // Phones: solid black, so nothing of the page shows through.
+      className="fixed inset-0 z-[80] flex bg-black text-white md:bg-black/95"
     >
       {/* Stage */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-14 shrink-0 items-center justify-between px-5">
+      <div className="flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+        <div className="flex h-14 shrink-0 items-center justify-between px-3 md:px-5">
           <p className="text-sm text-white/80">
             {i + 1} / {total}
           </p>
@@ -230,50 +245,71 @@ function Viewer({
           </button>
         </div>
 
-        <div
-          className="relative min-h-0 flex-1 overflow-hidden"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-        >
+        <div ref={stage} className="relative min-h-0 flex-1 overflow-hidden">
+          {/* All the photos side by side on one strip, slid to the current
+              one: swiping drags the strip, and moving glides it. */}
           <div
-            key={i}
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={onUp}
-            onDoubleClick={(e) => {
-              if (zoom) return setZoom(null);
-              const r = e.currentTarget.getBoundingClientRect();
-              setZoom({
-                x: ((e.clientX - r.left) / r.width) * 100,
-                y: ((e.clientY - r.top) / r.height) * 100,
-              });
-            }}
             className={cn(
-              "absolute inset-x-16 inset-y-2 touch-none overflow-hidden select-none",
-              dir === "next" ? "ftm-slide-next" : "ftm-slide-prev",
-              zoom ? "cursor-zoom-out" : total > 1 && "cursor-grab",
+              "flex h-full touch-none select-none will-change-transform",
+              !held &&
+                "transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              zoom
+                ? "cursor-zoom-out"
+                : total > 1 && (held ? "cursor-grabbing" : "cursor-grab"),
             )}
-            style={drag ? { transform: `translateX(${drag}px)` } : undefined}
+            style={{
+              transform: `translate3d(calc(${-i * 100}% + ${drag}px), 0, 0)`,
+            }}
           >
-            <Image
-              src={photos[i]}
-              alt={`Photo ${i + 1} of ${total}`}
-              fill
-              sizes="80vw"
-              draggable={false}
-              priority
-              className="object-contain transition-transform duration-300 ease-out"
-              style={
-                zoom
-                  ? {
-                      transform: "scale(2.2)",
-                      transformOrigin: `${zoom.x}% ${zoom.y}%`,
+            {photos.map((src, k) => (
+              <div
+                key={src + k}
+                aria-hidden={k !== i}
+                data-backdrop=""
+                // A click on the dark around the photo closes the viewer.
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) onClose();
+                }}
+                // Phones: the photo uses the full width; wide screens leave
+                // room for the arrows.
+                className="h-full w-full shrink-0 md:px-16 md:py-2"
+              >
+                <div
+                  className="relative h-full w-full overflow-hidden"
+                  onDoubleClick={(e) => {
+                    if (k !== i) return;
+                    if (zoom) return setZoom(null);
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setZoom({
+                      x: ((e.clientX - r.left) / r.width) * 100,
+                      y: ((e.clientY - r.top) / r.height) * 100,
+                    });
+                  }}
+                >
+                  <Image
+                    src={src}
+                    alt={`Photo ${k + 1} of ${total}`}
+                    fill
+                    sizes="(min-width: 768px) 80vw, 100vw"
+                    draggable={false}
+                    priority={k === i}
+                    className="object-contain transition-transform duration-300 ease-out"
+                    style={
+                      zoom && k === i
+                        ? {
+                            transform: "scale(2.2)",
+                            transformOrigin: `${zoom.x}% ${zoom.y}%`,
+                          }
+                        : undefined
                     }
-                  : undefined
-              }
-            />
+                  />
+                </div>
+              </div>
+            ))}
           </div>
           {total > 1 && (
             <>
@@ -281,7 +317,7 @@ function Viewer({
                 type="button"
                 onClick={() => go(-1)}
                 aria-label="Previous photo"
-                className="absolute top-1/2 left-4 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20"
+                className="absolute top-1/2 left-4 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20 md:grid"
               >
                 <ChevronRightIcon className="size-5 rotate-180" />
               </button>
@@ -289,21 +325,24 @@ function Viewer({
                 type="button"
                 onClick={() => go(1)}
                 aria-label="Next photo"
-                className="absolute top-1/2 right-4 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20"
+                className="absolute top-1/2 right-4 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20 md:grid"
               >
                 <ChevronRightIcon className="size-5" />
               </button>
             </>
           )}
           {!zoom && (
-            <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-3 py-1 text-[0.6875rem] text-white/60">
-              Double-click to zoom
+            <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full whitespace-nowrap bg-black/40 px-3 py-1 text-[0.6875rem] text-white/60">
+              <span className="md:hidden">
+                {total > 1 ? "Swipe to move · double-tap to zoom" : "Double-tap to zoom"}
+              </span>
+              <span className="hidden md:inline">Double-click to zoom</span>
             </p>
           )}
         </div>
 
         {total > 1 && (
-          <div className="flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto px-5 py-4">
+          <div className="flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto px-3 py-3 md:gap-2 md:px-5 md:py-4">
             <span className="flex-1" />
             {photos.map((src, k) => (
               <button
@@ -316,7 +355,7 @@ function Viewer({
                 aria-label={`Show photo ${k + 1}`}
                 aria-current={k === i}
                 className={cn(
-                  "relative size-14 shrink-0 overflow-hidden rounded-md transition-[opacity,transform]",
+                  "relative size-11 shrink-0 overflow-hidden rounded-md transition-[opacity,transform] md:size-14",
                   k === i
                     ? "scale-105 opacity-100 ring-2 ring-white"
                     : "opacity-40 hover:opacity-80",

@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
 import { PostCard } from "@/components/dashboard/post-card";
+import { ThemeRow } from "@/components/dashboard/theme-toggle";
 import { Empty, PageGrid, Tabs } from "@/components/dashboard/ui";
 import {
   ChevronRightIcon,
@@ -164,6 +165,10 @@ export function Profile() {
             label="Notifications"
             count={unreadNotifications}
           />
+        </Block>
+
+        <Block>
+          <ThemeRow />
         </Block>
 
         <Block>
