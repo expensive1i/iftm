@@ -5,18 +5,17 @@ import { useState } from "react";
 
 import { CampaignCard } from "@/components/dashboard/campaign-card";
 import {
+  Area,
+  Choice,
+  FormActions,
   FormSection,
+  Input,
   MoneyField,
   PhotoDrop,
   Switch,
 } from "@/components/dashboard/form-bits";
 import { PageGrid, PageIntro, Panel } from "@/components/dashboard/ui";
 import { CheckCircleIcon, ChevronRightIcon } from "@/components/icons";
-import {
-  SelectField,
-  TextAreaField,
-  TextField,
-} from "@/components/ui/text-field";
 import {
   CATEGORIES,
   STATES,
@@ -131,19 +130,19 @@ export function CreateCampaignPage() {
   if (done) {
     return (
       <PageGrid>
-        <Panel className="mx-auto max-w-xl py-14 text-center">
-          <CheckCircleIcon active className="mx-auto size-14 text-primary" />
-          <h1 className="mt-4 font-display text-xl font-bold text-foreground">
+        <Panel className="mx-auto w-full max-w-xl py-14 text-center">
+          <CheckCircleIcon active className="mx-auto size-12 text-primary" />
+          <h1 className="mt-4 text-lg font-semibold text-foreground">
             Your campaign is live
           </h1>
-          <p className="mt-2 text-sm text-muted">
+          <p className="mt-1.5 text-sm text-muted">
             “{preview.title}” is now on Follow The Money. Share it so people in{" "}
             {preview.state} can start tracking with you.
           </p>
           <div className="mt-6 flex justify-center gap-2">
             <Link
               href="/campaigns"
-              className="inline-flex h-10 items-center rounded-[7px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
+              className="inline-flex h-10 items-center rounded-full bg-primary px-5 text-[0.8125rem] font-semibold text-white hover:bg-primary-hover"
             >
               See campaigns
             </Link>
@@ -154,7 +153,7 @@ export function CreateCampaignPage() {
                 setPhoto(null);
                 setDone(false);
               }}
-              className="inline-flex h-10 items-center rounded-[7px] px-5 text-sm font-semibold text-primary hover:bg-(--tint)"
+              className="inline-flex h-10 items-center rounded-full px-5 text-[0.8125rem] font-semibold text-foreground/70 hover:bg-(--hover)"
             >
               Start another
             </button>
@@ -166,6 +165,24 @@ export function CreateCampaignPage() {
 
   return (
     <PageGrid
+      top={
+        <>
+          <nav
+            aria-label="Breadcrumb"
+            className="hidden items-center gap-1 text-xs text-muted lg:flex"
+          >
+            <Link href="/campaigns" className="hover:text-foreground">
+              Campaigns
+            </Link>
+            <ChevronRightIcon className="size-3.5" />
+            <span className="text-foreground">New campaign</span>
+          </nav>
+          <PageIntro
+            title="New campaign"
+            description="Track a public project and get people in your area to follow it with you."
+          />
+        </>
+      }
       aside={
         <>
           <div>
@@ -176,11 +193,11 @@ export function CreateCampaignPage() {
               <CampaignCard campaign={preview} />
             </div>
           </div>
-          <Panel>
-            <h2 className="text-[0.9375rem] font-semibold text-foreground">
+          <Panel className="p-5">
+            <h2 className="text-sm font-semibold text-foreground">
               Tips for a strong campaign
             </h2>
-            <ul className="mt-3 space-y-2.5 text-sm text-foreground/70">
+            <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs/5 text-foreground/70 marker:text-foreground/30">
               <li>Name the project and the place in the title.</li>
               <li>Say what was promised, and what you can see today.</li>
               <li>Add a photo from the site if you can.</li>
@@ -190,88 +207,70 @@ export function CreateCampaignPage() {
         </>
       }
     >
-      <nav
-        aria-label="Breadcrumb"
-        className="flex items-center gap-1 text-sm text-muted"
-      >
-        <Link href="/campaigns" className="hover:text-foreground">
-          Campaigns
-        </Link>
-        <ChevronRightIcon className="size-4" />
-        <span className="text-foreground">New campaign</span>
-      </nav>
-      <PageIntro
-        title="New campaign"
-        description="Track a public project and get people in your area to follow it with you."
-      />
-
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
-        className="space-y-5"
+        className="space-y-3"
       >
         <FormSection
           step={1}
           title="The project"
-          description="What are you tracking, and where is it at?"
+          description="What are you tracking, where is it, and where is it at?"
         >
           <div data-field="title">
-            <TextField
+            <Input
               label="Campaign title"
               required
+              placeholder="e.g. Finish the Tsangaya school block in Anka"
               value={v.title}
               onChange={(e) => put("title", e.target.value)}
               error={errors.title}
               maxLength={120}
-              hint={`${v.title.length}/120`}
+              counter
             />
           </div>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div data-field="category">
-              <SelectField
+              <Choice
                 label="Project category"
                 required
-                options={CATEGORIES.map((c) => ({ value: c, label: c }))}
-                placeholderOption="Choose a category"
+                options={CATEGORIES}
+                placeholder="Choose a category"
                 value={v.category}
-                onValueChange={(x) => put("category", x)}
+                onChange={(x) => put("category", x)}
                 error={errors.category}
               />
             </div>
             <div data-field="status">
-              <SelectField
+              <Choice
                 label="Campaign status"
                 required
-                options={NEW_STATUSES.map((s) => ({ value: s, label: s }))}
-                placeholderOption="Choose a status"
+                options={NEW_STATUSES}
+                placeholder="Choose a status"
                 value={v.status}
-                onValueChange={(x) => put("status", x)}
+                onChange={(x) => put("status", x)}
                 error={errors.status}
               />
             </div>
-          </div>
-        </FormSection>
-
-        <FormSection step={2} title="Where" description="Where is the project?">
-          <div className="grid gap-5 sm:grid-cols-2">
             <div data-field="state">
-              <SelectField
+              <Choice
                 label="State"
                 required
-                options={STATES.map((s) => ({ value: s, label: s }))}
-                placeholderOption="Choose a state"
+                options={STATES}
+                placeholder="Choose a state"
                 value={v.state}
-                onValueChange={(x) => put("state", x)}
+                onChange={(x) => put("state", x)}
                 error={errors.state}
               />
             </div>
             <div data-field="lga">
-              <TextField
+              <Input
                 label="LGA"
                 required
+                placeholder="e.g. Anka"
                 value={v.lga}
                 onChange={(e) => put("lga", e.target.value)}
                 error={errors.lga}
@@ -281,18 +280,21 @@ export function CreateCampaignPage() {
         </FormSection>
 
         <FormSection
-          step={3}
+          step={2}
           title="The story"
           description="What was promised, what's happening, and what you want people to do."
         >
           <div data-field="story">
-            <TextAreaField
+            <Area
               label="Campaign details"
               required
               rows={6}
+              placeholder="Tell people what you found…"
               value={v.story}
               onChange={(e) => put("story", e.target.value)}
               error={errors.story}
+              maxLength={2000}
+              counter
             />
           </div>
           <PhotoDrop
@@ -303,7 +305,7 @@ export function CreateCampaignPage() {
         </FormSection>
 
         <FormSection
-          step={4}
+          step={3}
           title="The money"
           description="Optional. Add the figures if the project has a published budget."
         >
@@ -314,7 +316,7 @@ export function CreateCampaignPage() {
             onChange={(on) => put("hasBudget", on)}
           />
           {v.hasBudget && (
-            <div className="ftm-rise grid gap-5 sm:grid-cols-2">
+            <div className="ftm-rise grid gap-4 sm:grid-cols-2">
               <div data-field="budget">
                 <MoneyField
                   label="Project budget"
@@ -335,20 +337,7 @@ export function CreateCampaignPage() {
           )}
         </FormSection>
 
-        <div className="flex items-center justify-end gap-2">
-          <Link
-            href="/campaigns"
-            className="inline-flex h-11 items-center rounded-[7px] px-5 text-sm font-semibold text-foreground/70 hover:bg-(--hover)"
-          >
-            Cancel
-          </Link>
-          <button
-            type="submit"
-            className="inline-flex h-11 items-center rounded-[7px] bg-primary px-6 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
-          >
-            Publish campaign
-          </button>
-        </div>
+        <FormActions cancelHref="/campaigns" submit="Publish campaign" />
       </form>
     </PageGrid>
   );

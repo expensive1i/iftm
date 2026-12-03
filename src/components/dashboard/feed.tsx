@@ -14,7 +14,8 @@ import {
 import { PostCard } from "@/components/dashboard/post-card";
 import { PostSheet } from "@/components/dashboard/post-sheet";
 import { plainText } from "@/components/dashboard/post-text";
-import { me, people, posts, type Post } from "@/lib/dashboard/sample";
+import { useMe } from "@/lib/dashboard/me-store";
+import { people, posts, type Post } from "@/lib/dashboard/sample";
 import { cn } from "@/lib/utils";
 
 /*
@@ -25,6 +26,8 @@ import { cn } from "@/lib/utils";
  */
 
 export function Feed() {
+  // You, as you've set yourself up in Edit profile.
+  const me = useMe().person;
   const [draft, setDraft] = useState("");
   // Posts you publish here, newest first, above the rest of the feed.
   const [mine, setMine] = useState<Post[]>([]);

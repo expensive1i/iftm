@@ -14,6 +14,8 @@ export type Person = {
   /** Avatar background, from the brand-friendly set below. */
   tone: string;
   verified?: boolean;
+  /** A photo they chose; without one, their DiceBear face is shown. */
+  photo?: string;
 };
 
 const TONES = [

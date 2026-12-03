@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
+import { CommentBox } from "@/components/dashboard/comment-box";
 import {
   CampaignsIcon,
   ChevronRightIcon,
@@ -33,15 +34,12 @@ import { cn } from "@/lib/utils";
 export function PhotoGallery({
   photos,
   post,
-  liked,
-  onLike,
+  ...actions
 }: {
   photos: string[];
   /** The post, shown beside the photo in the viewer. */
   post?: Post;
-  liked?: boolean;
-  onLike?: () => void;
-}) {
+} & Actions) {
   const [open, setOpen] = useState<number | null>(null);
   const shown = photos.slice(0, 4);
   const more = photos.length - shown.length;
@@ -102,14 +100,25 @@ export function PhotoGallery({
           photos={photos}
           start={open}
           post={post}
-          liked={liked}
-          onLike={onLike}
+          {...actions}
           onClose={() => setOpen(null)}
         />
       )}
     </>
   );
 }
+
+/** What the viewer's Like / Comment / Share work with (from the post card). */
+type Actions = {
+  liked?: boolean;
+  onLike?: () => void;
+  /** The comments, including ones you've added. */
+  comments?: Post["comments"];
+  onComment?: (text: string) => void;
+  onShare?: () => void;
+  /** Just copied the link: Share says so for a moment. */
+  copied?: boolean;
+};
 
 const fmt = (n: number) =>
   n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
@@ -121,15 +130,26 @@ function Viewer({
   post,
   liked,
   onLike,
+  comments = post?.comments ?? [],
+  onComment,
+  onShare,
+  copied,
   onClose,
 }: {
   photos: string[];
   start: number;
   post?: Post;
-  liked?: boolean;
-  onLike?: () => void;
   onClose: () => void;
-}) {
+} & Actions) {
+  const commentInput = useRef<HTMLInputElement>(null);
+  const commentsEnd = useRef<HTMLLIElement>(null);
+  // A new comment scrolls into view.
+  const count = comments.length;
+  const firstCount = useRef(count);
+  useEffect(() => {
+    if (count > firstCount.current)
+      commentsEnd.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [count]);
   const [i, setI] = useState(start);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   // How far the finger has pulled the strip of photos, and whether it's
@@ -145,17 +165,39 @@ function Viewer({
     setI(k);
     setZoom(null);
   }, []);
+  // Arrows, keys and the wheel stop at the first and last photo rather
+  // than wrapping, so the strip never races back across every photo.
   const go = useCallback(
     (d: 1 | -1) => {
       setZoom(null);
-      setI((x) => (x + d + total) % total);
+      setI((x) => Math.min(total - 1, Math.max(0, x + d)));
     },
     [total],
   );
 
+  // Trackpad swipes and the mouse wheel: once the scroll adds up to a
+  // step, glide one photo, then wait for the glide to finish (a trackpad
+  // fling sends many events) before taking the next.
+  const wheel = useRef({ sum: 0, until: 0 });
+  const onWheel = (e: React.WheelEvent) => {
+    if (zoom || total < 2) return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    const w = wheel.current;
+    const now = performance.now();
+    if (now < w.until) return;
+    w.sum += d;
+    if (Math.abs(w.sum) >= 40) {
+      go(w.sum > 0 ? 1 : -1);
+      w.sum = 0;
+      w.until = now + 550;
+    }
+  };
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      // While typing a comment, the arrow keys move the cursor instead.
+      if ((e.target as HTMLElement).closest("input, textarea")) return;
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
     };
@@ -245,7 +287,11 @@ function Viewer({
           </button>
         </div>
 
-        <div ref={stage} className="relative min-h-0 flex-1 overflow-hidden">
+        <div
+          ref={stage}
+          onWheel={onWheel}
+          className="relative min-h-0 flex-1 overflow-hidden"
+        >
           {/* All the photos side by side on one strip, slid to the current
               one: swiping drags the strip, and moving glides it. */}
           <div
@@ -317,7 +363,8 @@ function Viewer({
                 type="button"
                 onClick={() => go(-1)}
                 aria-label="Previous photo"
-                className="absolute top-1/2 left-4 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20 md:grid"
+                disabled={i === 0}
+                className="absolute top-1/2 left-4 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 transition-[background-color,opacity] duration-300 hover:bg-white/20 disabled:pointer-events-none disabled:opacity-0 md:grid"
               >
                 <ChevronRightIcon className="size-5 rotate-180" />
               </button>
@@ -325,7 +372,8 @@ function Viewer({
                 type="button"
                 onClick={() => go(1)}
                 aria-label="Next photo"
-                className="absolute top-1/2 right-4 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 transition-colors hover:bg-white/20 md:grid"
+                disabled={i === total - 1}
+                className="absolute top-1/2 right-4 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 transition-[background-color,opacity] duration-300 hover:bg-white/20 disabled:pointer-events-none disabled:opacity-0 md:grid"
               >
                 <ChevronRightIcon className="size-5" />
               </button>
@@ -406,9 +454,13 @@ function Viewer({
               <h2 className="text-[0.9375rem]/6 font-semibold">{post.title}</h2>
             )}
             <p className="mt-1 text-sm/6 text-foreground/75">{post.text}</p>
-            {post.comments.length > 0 && (
+            {comments.length === 0 ? (
+              <p className="mt-5 border-t border-(--line) pt-4 text-[0.8125rem] text-muted">
+                No comments yet. Start the conversation.
+              </p>
+            ) : (
               <ul className="mt-5 space-y-4 border-t border-(--line) pt-4">
-                {post.comments.map((c, k) => (
+                {comments.map((c, k) => (
                   <li key={k} className="flex gap-2.5">
                     <Avatar person={c.who} size="sm" />
                     <div className="min-w-0">
@@ -422,10 +474,11 @@ function Viewer({
                     </div>
                   </li>
                 ))}
+                <li ref={commentsEnd} aria-hidden />
               </ul>
             )}
           </div>
-          <div className="flex items-center gap-1 border-t border-(--line) px-2 py-2">
+          <div className="flex items-center gap-1 border-t border-(--line) px-2 pt-2">
             <button
               type="button"
               onClick={onLike}
@@ -438,15 +491,35 @@ function Viewer({
               <HeartIcon active={liked} className="size-[1.125rem]" />
               {fmt(post.likes + (liked ? 1 : 0))}
             </button>
-            <span className="inline-flex h-9 items-center gap-1.5 px-2.5 text-[0.8125rem] text-foreground/70">
+            <button
+              type="button"
+              onClick={() => commentInput.current?.focus()}
+              aria-label={`Comment (${comments.length})`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium text-foreground/70 transition-colors hover:bg-(--hover) hover:text-foreground"
+            >
               <CommentIcon className="size-[1.125rem]" />
-              {post.comments.length}
-            </span>
-            <span className="inline-flex h-9 items-center gap-1.5 px-2.5 text-[0.8125rem] text-foreground/70">
+              {comments.length}
+            </button>
+            <button
+              type="button"
+              onClick={onShare}
+              aria-label="Share"
+              className={cn(
+                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium transition-colors hover:bg-(--hover) hover:text-foreground",
+                copied ? "text-foreground" : "text-foreground/70",
+              )}
+            >
               <ShareIcon className="size-[1.125rem]" />
-              {fmt(post.shares)}
-            </span>
+              {copied ? "Link copied" : fmt(post.shares)}
+            </button>
           </div>
+          {onComment && (
+            <CommentBox
+              onSend={onComment}
+              inputRef={commentInput}
+              className="px-3 pt-1.5 pb-3"
+            />
+          )}
         </aside>
       )}
     </div>,

@@ -28,7 +28,7 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
   return (
     <Link
       href={`/campaigns/${c.id}`}
-      className="flex h-full flex-col overflow-hidden rounded-[7px] bg-(--card)"
+      className="group flex h-full flex-col overflow-hidden rounded-[7px] bg-(--card)"
     >
       <div className="relative m-2.5 mb-0 aspect-[16/10] shrink-0 overflow-hidden rounded-[5px] bg-(--subtle)">
         {c.cover && (
@@ -55,7 +55,9 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
             {c.lga}, {c.state}
           </span>
         </p>
-        <h3 className="mt-1.5 line-clamp-2 text-sm leading-snug font-semibold text-foreground">
+        {/* Pointing at the card turns the title into a blue, underlined
+            link, so it reads as clickable. */}
+        <h3 className="mt-1.5 line-clamp-2 text-sm leading-snug font-semibold text-foreground decoration-1 underline-offset-2 transition-colors group-hover:text-(--link) group-hover:underline group-focus-visible:text-(--link) group-focus-visible:underline">
           {c.title}
         </h3>
         <p className="mt-1 line-clamp-2 text-xs/5 text-foreground/65">

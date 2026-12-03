@@ -2,18 +2,27 @@
 
 import { useState } from "react";
 
+import { ActionMenu, type MenuItem } from "@/components/dashboard/action-menu";
 import { Avatar, Name } from "@/components/dashboard/avatar";
+import { CommentBox } from "@/components/dashboard/comment-box";
 import { PhotoGallery } from "@/components/dashboard/photo-gallery";
+import { useToast } from "@/components/dashboard/toast";
 import {
   CampaignsIcon,
   CommentIcon,
+  EditIcon,
+  EyeOffIcon,
+  FlagIcon,
   HeartIcon,
-  MoreIcon,
+  LinkIcon,
   SavedIcon,
   ShareIcon,
+  TrashIcon,
+  UnfollowIcon,
   type IconComponent,
 } from "@/components/icons";
-import { me, type Post } from "@/lib/dashboard/sample";
+import { useMe } from "@/lib/dashboard/me-store";
+import type { Post } from "@/lib/dashboard/sample";
 import { cn } from "@/lib/utils";
 
 const fmt = (n: number) =>
@@ -28,12 +37,146 @@ const fmt = (n: number) =>
  * with a box to add one. Likes and saves toggle in place only for now.
  */
 export function PostCard({ post }: { post: Post }) {
+  const me = useMe().person;
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [open, setOpen] = useState(false);
   const [more, setMore] = useState(false);
-  // "See more" shows only when the text is really cut off at 3 lines.
+  // The comments, so ones you add show here and in the photo viewer.
+  const [comments, setComments] = useState(post.comments);
+  const addComment = (text: string) =>
+    setComments((cs) => [...cs, { who: me, text, time: "Just now" }]);
+  const [copied, setCopied] = useState(false);
+  const [toast, notify] = useToast();
+  const link = () => `${window.location.origin}/feed#${post.id}`;
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(link());
+      return true;
+    } catch {
+      return false; /* clipboard blocked */
+    }
+  };
+  const share = async () => {
+    try {
+      // Phones: the system share sheet. Computers: copy the link.
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({
+          title: post.title ?? post.author.name,
+          url: link(),
+        });
+        return;
+      }
+    } catch {
+      return; /* share cancelled */
+    }
+    if (await copyLink()) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }
+  };
+
+  // The ⋯ menu. Your own posts: edit, copy link, save, delete. Others':
+  // save, copy link, unfollow, not interested, report.
+  const mine = post.author.handle === me.handle;
+  const first = post.author.name.split(" ")[0];
+  const [text, setText] = useState(post.text);
+  const [html, setHtml] = useState(post.html);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [gone, setGone] = useState<null | "hidden" | "deleted">(null);
   const [cut, setCut] = useState(false);
+  const toggleSave = () => {
+    setSaved((s) => !s);
+    notify(saved ? "Removed from Saved" : "Saved");
+  };
+  const menu: MenuItem[] = mine
+    ? [
+        {
+          label: "Edit post",
+          icon: EditIcon,
+          onSelect: () => {
+            setDraft(text);
+            setEditing(true);
+          },
+        },
+        {
+          label: "Copy link to post",
+          icon: LinkIcon,
+          onSelect: async () =>
+            notify(
+              (await copyLink()) ? "Link copied" : "Couldn't copy the link",
+            ),
+        },
+        {
+          label: saved ? "Unsave" : "Save",
+          icon: SavedIcon,
+          onSelect: toggleSave,
+        },
+        {
+          label: "Delete post",
+          icon: TrashIcon,
+          danger: true,
+          divide: true,
+          onSelect: () => {
+            setGone("deleted");
+            notify("Post deleted", { label: "Undo", run: () => setGone(null) });
+          },
+        },
+      ]
+    : [
+        {
+          label: saved ? "Unsave" : "Save",
+          icon: SavedIcon,
+          onSelect: toggleSave,
+        },
+        {
+          label: "Copy link to post",
+          icon: LinkIcon,
+          onSelect: async () =>
+            notify(
+              (await copyLink()) ? "Link copied" : "Couldn't copy the link",
+            ),
+        },
+        {
+          label: `Unfollow ${first}`,
+          icon: UnfollowIcon,
+          onSelect: () => notify(`You unfollowed ${first}`),
+        },
+        {
+          label: "Not interested",
+          icon: EyeOffIcon,
+          onSelect: () => setGone("hidden"),
+        },
+        {
+          label: "Report post",
+          icon: FlagIcon,
+          danger: true,
+          divide: true,
+          onSelect: () =>
+            notify("Thanks for telling us. We'll review this post."),
+        },
+      ];
+
+  // Hidden or deleted: a slim card in its place (Undo brings it back).
+  if (gone === "hidden")
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-md bg-(--card) px-4 py-3">
+        <p className="text-[0.8125rem] text-muted">
+          Post hidden. You&apos;ll see fewer posts like this.
+        </p>
+        <button
+          type="button"
+          onClick={() => setGone(null)}
+          className="shrink-0 rounded-md px-2.5 py-1 text-[0.8125rem] font-semibold text-foreground hover:bg-(--hover)"
+        >
+          Undo
+        </button>
+      </div>
+    );
+  if (gone === "deleted") return toast;
+
+  // "See more" shows only when the text is really cut off at 3 lines.
   const measure = (el: HTMLElement | null) => {
     if (!el) return;
     const check = () => {
@@ -72,13 +215,7 @@ export function PostCard({ post }: { post: Post }) {
             )}
           </p>
         </div>
-        <button
-          type="button"
-          aria-label="More"
-          className="grid size-8 place-items-center rounded-full text-muted hover:bg-(--hover) hover:text-foreground"
-        >
-          <MoreIcon className="size-4" />
-        </button>
+        <ActionMenu items={menu} label="Post options" />
       </header>
 
       {/* Body */}
@@ -88,7 +225,46 @@ export function PostCard({ post }: { post: Post }) {
             {post.title}
           </h2>
         )}
-        {post.html ? (
+        {editing ? (
+          // Edit post: the words in a box, then Cancel / Save.
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const next = draft.trim();
+              if (!next) return;
+              setText(next);
+              setHtml(undefined);
+              setEditing(false);
+              notify("Post updated");
+            }}
+            className="mt-1"
+          >
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              aria-label="Edit your post"
+              autoFocus
+              rows={5}
+              className="block w-full resize-y rounded-md border border-(--field-line) bg-(--card) px-3 py-2.5 text-sm/6 text-foreground outline-none focus:border-primary"
+            />
+            <div className="mt-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="h-8 rounded-md px-3.5 text-[0.8125rem] font-semibold text-foreground hover:bg-(--hover)"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!draft.trim() || draft.trim() === text}
+                className="h-8 rounded-md bg-primary px-4 text-[0.8125rem] font-semibold text-white hover:bg-primary-hover disabled:bg-primary/35"
+              >
+                Save
+              </button>
+            </div>
+          </form>
+        ) : html ? (
           // Formatted with the post editor (only its few formats get in).
           <div
             ref={measure}
@@ -96,7 +272,7 @@ export function PostCard({ post }: { post: Post }) {
               "ftm-rich mt-1 text-sm/6 text-foreground/75",
               !more && "line-clamp-3",
             )}
-            dangerouslySetInnerHTML={{ __html: post.html }}
+            dangerouslySetInnerHTML={{ __html: html }}
           />
         ) : (
           <p
@@ -106,10 +282,10 @@ export function PostCard({ post }: { post: Post }) {
               !more && "line-clamp-3",
             )}
           >
-            {post.text}
+            {text}
           </p>
         )}
-        {(cut || more) && (
+        {!editing && (cut || more) && (
           <button
             type="button"
             onClick={() => setMore((m) => !m)}
@@ -126,6 +302,10 @@ export function PostCard({ post }: { post: Post }) {
           post={post}
           liked={liked}
           onLike={() => setLiked((l) => !l)}
+          comments={comments}
+          onComment={addComment}
+          onShare={share}
+          copied={copied}
         />
       )}
 
@@ -143,13 +323,14 @@ export function PostCard({ post }: { post: Post }) {
         <Action
           onClick={() => setOpen((o) => !o)}
           pressed={open}
-          label={fmt(post.comments.length)}
+          label={fmt(comments.length)}
           name="Comments"
           word="Comment"
           icon={CommentIcon}
         />
         <Action
-          label={fmt(post.shares)}
+          onClick={share}
+          label={copied ? "Link copied" : fmt(post.shares)}
           name="Share"
           word="Share"
           icon={ShareIcon}
@@ -171,13 +352,13 @@ export function PostCard({ post }: { post: Post }) {
       {/* Comments */}
       {open && (
         <div className="ftm-rise mt-2 border-t border-(--line) pt-4">
-          {post.comments.length === 0 && (
+          {comments.length === 0 && (
             <p className="text-sm text-muted">
               No comments yet. Start the conversation.
             </p>
           )}
           <ul className="space-y-4">
-            {post.comments.map((c, k) => (
+            {comments.map((c, k) => (
               <li key={k} className="flex gap-3">
                 <Avatar person={c.who} size="sm" />
                 <div className="min-w-0 flex-1">
@@ -194,19 +375,10 @@ export function PostCard({ post }: { post: Post }) {
               </li>
             ))}
           </ul>
-          <form
-            onSubmit={(e) => e.preventDefault()}
-            className="mt-4 flex items-center gap-3"
-          >
-            <Avatar person={me} size="sm" />
-            <input
-              placeholder="Add a comment…"
-              aria-label="Add a comment"
-              className="h-10 flex-1 rounded-full border border-(--field-line) bg-(--card) px-4 text-sm outline-none focus:ring-primary"
-            />
-          </form>
+          <CommentBox onSend={addComment} className="mt-4" />
         </div>
       )}
+      {toast}
     </article>
   );
 }

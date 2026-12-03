@@ -38,6 +38,8 @@
   --side-card: var(--card);
   /* Input borders: white inputs with a light edge (no grey fills). */
   --field-line: #e1e1e6;
+  /* Links on hover (e.g. a campaign card's title). */
+  --link: #1a6ed8;
 }
 
 .dash {
@@ -65,6 +67,7 @@
   --nav-knock: #232324;
   --side-card: #0a0a0b;
   --field-line: #2e2e33;
+  --link: #5aa9ff;
 
   --background: #141416;
   --surface: #1a1a1d;

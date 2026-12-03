@@ -18,6 +18,7 @@ import {
   SearchIcon,
   SavedIcon,
   SidebarIcon,
+  SmartReportIcon,
   TrendsIcon,
   type IconComponent,
 } from "@/components/icons";
@@ -31,7 +32,8 @@ import {
   useDashboardTheme,
 } from "@/components/dashboard/theme-toggle";
 import { unreadMessages, unreadNotifications } from "@/lib/dashboard/inbox";
-import { groups, me, profile } from "@/lib/dashboard/sample";
+import { useMe } from "@/lib/dashboard/me-store";
+import { groups, profile } from "@/lib/dashboard/sample";
 import { cn } from "@/lib/utils";
 
 /*
@@ -61,6 +63,7 @@ const NAV: {
     count: 4,
     tone: "bg-primary",
   },
+  { href: "/smart-report", label: "Smart report", icon: SmartReportIcon },
   {
     href: "/groups",
     label: "Groups",
@@ -88,11 +91,13 @@ const SUB_SCREENS: Record<string, { title: string; back: string }> = {
 };
 
 const MOBILE_LEFT = ["/feed", "/trends"];
-const MOBILE_RIGHT = ["/campaigns", "/groups"];
+const MOBILE_RIGHT = ["/smart-report", "/campaigns"];
 
 const EASE = "duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 export function DashboardShell({ children }: { children: ReactNode }) {
+  // You, as you've set yourself up in Edit profile.
+  const me = useMe().person;
   const path = usePathname();
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
   // Phones: pages opened from your profile (and the create forms) are

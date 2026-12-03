@@ -60,7 +60,7 @@ export function Avatar({
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a small inline SVG data URI; nothing for next/image to optimise
     <img
-      src={avatarUri(person.handle)}
+      src={person.photo ?? avatarUri(person.handle)}
       alt=""
       aria-hidden
       draggable={false}

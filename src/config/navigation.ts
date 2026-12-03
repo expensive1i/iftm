@@ -60,6 +60,7 @@ export const mainNav: MainNavItem[] = [
       cta: "Start a campaign",
     },
   },
+  { title: "Smart report", href: "/report" },
   { title: "Analytics", href: "/analytics" },
   { title: "Contact", href: "/contact-us" },
 ];
@@ -83,6 +84,7 @@ export const footerNav: NavGroup[] = [
     title: "Explore",
     items: [
       { title: "Campaigns", href: "/campaigns" },
+      { title: "Smart report", href: "/report" },
       { title: "Analytics", href: "/analytics" },
     ],
   },

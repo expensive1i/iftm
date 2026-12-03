@@ -25,7 +25,7 @@ import {
   ShareIcon,
   type IconComponent,
 } from "@/components/icons";
-import { me } from "@/lib/dashboard/sample";
+import { useMe } from "@/lib/dashboard/me-store";
 import { cn } from "@/lib/utils";
 
 /*
@@ -53,6 +53,8 @@ export function PostSheet({
   /** Publish: the formatted text and the picked photos. */
   onPost?: (html: string, photos: string[]) => void;
 }) {
+  // You, as you've set yourself up in Edit profile.
+  const me = useMe().person;
   const picker = useRef<HTMLInputElement>(null);
   // Photos picked for this post, shown as previews (local URLs).
   const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);

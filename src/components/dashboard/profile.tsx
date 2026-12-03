@@ -5,13 +5,18 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
+import { EditProfile } from "@/components/dashboard/edit-profile";
 import { PostCard } from "@/components/dashboard/post-card";
 import { ThemeRow } from "@/components/dashboard/theme-toggle";
 import { Empty, PageGrid, Tabs } from "@/components/dashboard/ui";
 import {
+  CampaignsIcon,
   ChevronRightIcon,
+  EditIcon,
   GroupsIcon,
+  LinkIcon,
   MessagesIcon,
+  NearMeIcon,
   NotificationsIcon,
   OrganizationsIcon,
   PhotoIcon,
@@ -20,6 +25,7 @@ import {
   type IconComponent,
 } from "@/components/icons";
 import { unreadMessages, unreadNotifications } from "@/lib/dashboard/inbox";
+import { useMe } from "@/lib/dashboard/me-store";
 import { posts, profile } from "@/lib/dashboard/sample";
 import { cn } from "@/lib/utils";
 
@@ -41,8 +47,10 @@ import { cn } from "@/lib/utils";
  * Wide screens show your reports, or your field photos, under the card.
  */
 export function Profile() {
-  const { person, bio, stats, joined, photos } = profile;
+  const { stats, joined, photos, campaigns } = profile;
+  const { person, bio, website } = useMe();
   const [tab, setTab] = useState<"posts" | "photos">("posts");
+  const [editing, setEditing] = useState(false);
   const own = posts.filter((p) => p.author.handle === person.handle);
 
   const tabs = [
@@ -53,47 +61,145 @@ export function Profile() {
   const editButton = (className?: string) => (
     <button
       type="button"
+      onClick={() => setEditing(true)}
       className={cn(
-        "h-9 shrink-0 rounded-md bg-(--hover) px-4 text-[0.8125rem] font-semibold text-foreground transition-colors hover:bg-(--subtle)",
+        "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-(--field-line) bg-(--card) px-4 text-[0.8125rem] font-semibold text-foreground transition-colors hover:bg-(--hover)",
         className,
       )}
     >
+      <EditIcon className="size-4" />
       Edit profile
     </button>
   );
 
+  const link = website.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
   return (
-    <PageGrid>
-      {/* Wide screens: the header card */}
-      <section className="hidden rounded-md bg-(--card) p-6 lg:block">
-        <div className="flex items-start gap-5">
-          <Avatar person={person} size="xl" className="size-20" />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h1 className="text-xl font-semibold text-foreground">
-                  <Name person={person} />
-                </h1>
-                <p className="mt-0.5 text-[0.8125rem] text-muted">
-                  @{person.handle} · {person.role} · {person.place} · {joined}
-                </p>
-              </div>
-              {editButton()}
+    <PageGrid
+      asideOnPhones={false}
+      aside={
+        <>
+          {/* Field photos, a peek */}
+          <section className="rounded-md bg-(--card) p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-foreground">
+                Field photos
+              </h2>
+              <button
+                type="button"
+                onClick={() => setTab("photos")}
+                className="text-xs font-semibold text-(--ink-accent) hover:underline"
+              >
+                See all
+              </button>
             </div>
-            <p className="mt-3 max-w-2xl text-sm/6 text-foreground/75">{bio}</p>
-            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem] text-muted">
-              {stats.map((s) => (
-                <span key={s.label}>
-                  <span className="font-semibold text-foreground">
-                    {s.value}
-                  </span>{" "}
-                  {s.label.toLowerCase()}
-                </span>
+            <ul className="mt-3 grid grid-cols-3 gap-1.5">
+              {photos.slice(0, 6).map((src) => (
+                <li
+                  key={src}
+                  className="relative aspect-square overflow-hidden rounded-[5px] bg-(--subtle)"
+                >
+                  <Image
+                    src={src}
+                    alt=""
+                    fill
+                    sizes="100px"
+                    className="object-cover"
+                  />
+                </li>
               ))}
-            </p>
+            </ul>
+          </section>
+
+          {/* Campaigns you follow */}
+          <section className="rounded-md bg-(--card) p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-foreground">
+                Campaigns you follow
+              </h2>
+              <Link
+                href="/campaigns"
+                className="text-xs font-semibold text-(--ink-accent) hover:underline"
+              >
+                See all
+              </Link>
+            </div>
+            <ul className="mt-2 divide-y divide-(--line)">
+              {campaigns.map((c) => (
+                <li key={c}>
+                  <Link
+                    href="/campaigns"
+                    className="flex items-center gap-2.5 py-2.5 text-[0.8125rem] text-foreground hover:text-(--link)"
+                  >
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-(--pill) text-(--ink-accent)">
+                      <CampaignsIcon className="size-3.5" />
+                    </span>
+                    <span className="truncate">{c}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      }
+    >
+      {/* Wide screens: the header card */}
+      <section className="hidden overflow-hidden rounded-md bg-(--card) lg:block">
+        {/* A quiet brand band behind the photo */}
+        <div
+          aria-hidden
+          className="h-24 bg-[linear-gradient(120deg,var(--tint-strong),var(--tint)_55%,transparent)]"
+        />
+        <div className="px-6 pb-4">
+          <div className="flex items-end justify-between gap-4">
+            <Avatar
+              person={person}
+              size="xl"
+              className="-mt-12 size-24 ring-4 ring-(--card)"
+            />
+            {editButton()}
           </div>
+          <h1 className="mt-3 text-lg font-semibold text-foreground">
+            <Name person={person} />
+          </h1>
+          <p className="text-[0.8125rem] text-muted">
+            @{person.handle} · {person.role}
+          </p>
+          {bio && (
+            <p className="mt-2.5 max-w-2xl text-sm/6 text-foreground/80">
+              {bio}
+            </p>
+          )}
+          <p className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+            {person.place && (
+              <span className="inline-flex items-center gap-1">
+                <NearMeIcon className="size-3.5" />
+                {person.place}
+              </span>
+            )}
+            <span>{joined}</span>
+            {link && (
+              <a
+                href={website}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-1 font-medium text-(--link) hover:underline"
+              >
+                <LinkIcon className="size-3.5" />
+                {link}
+              </a>
+            )}
+          </p>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-muted">
+            {stats.map((s) => (
+              <span key={s.label}>
+                <span className="font-semibold text-foreground">{s.value}</span>{" "}
+                {s.label.toLowerCase()}
+              </span>
+            ))}
+          </p>
         </div>
-        <div className="mt-5 border-t border-(--line) pt-3">
+        <div className="border-t border-(--line) px-4 py-2">
           <Tabs label="Profile" tabs={tabs} value={tab} onChange={setTab} />
         </div>
       </section>
@@ -101,7 +207,17 @@ export function Profile() {
       {/* Phones: the app-style "Me" screen */}
       <div className="space-y-3 lg:hidden">
         <section className="rounded-md bg-(--card) px-5 pt-6 pb-5 text-center">
-          <Avatar person={person} size="xl" className="mx-auto size-20" />
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            aria-label="Change your photo"
+            className="relative mx-auto block rounded-full"
+          >
+            <Avatar person={person} size="xl" className="size-20" />
+            <span className="absolute right-0 bottom-0 grid size-6 place-items-center rounded-full bg-primary text-white ring-2 ring-(--card)">
+              <EditIcon className="size-3" />
+            </span>
+          </button>
           <h1 className="mt-3 text-lg font-semibold text-foreground">
             <Name person={person} className="justify-center" />
           </h1>
@@ -109,11 +225,24 @@ export function Profile() {
             @{person.handle} · {person.role}
           </p>
           <p className="text-[0.8125rem] text-muted">
-            {person.place} · {joined}
+            {[person.place, joined].filter(Boolean).join(" · ")}
           </p>
-          <p className="mx-auto mt-3 max-w-sm text-sm/6 text-foreground/75">
-            {bio}
-          </p>
+          {bio && (
+            <p className="mx-auto mt-3 max-w-sm text-sm/6 text-foreground/75">
+              {bio}
+            </p>
+          )}
+          {link && (
+            <a
+              href={website}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-(--link)"
+            >
+              <LinkIcon className="size-3.5" />
+              {link}
+            </a>
+          )}
           <dl className="mt-4 grid grid-cols-3 divide-x divide-(--line) border-y border-(--line) py-3">
             {stats.map((s) => (
               <div key={s.label}>
@@ -188,6 +317,8 @@ export function Profile() {
       <div className="hidden lg:block">
         {tab === "posts" ? <ReportsList /> : <PhotoGrid />}
       </div>
+
+      <EditProfile open={editing} onClose={() => setEditing(false)} />
     </PageGrid>
   );
 }
@@ -240,7 +371,7 @@ function Row({
 function ReportsList() {
   const own = posts.filter((p) => p.author.handle === profile.person.handle);
   return own.length > 0 ? (
-    <div className="mx-auto w-full max-w-[45rem] space-y-3">
+    <div className="space-y-3">
       {own.map((p) => (
         <PostCard key={p.id} post={p} />
       ))}
