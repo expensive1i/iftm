@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 
+import { Avatar } from "@/components/dashboard/avatar";
 import { Area, Choice, Input, Switch } from "@/components/dashboard/form-bits";
 import {
   CampaignsIcon,
@@ -13,6 +14,7 @@ import {
   HeartIcon,
   NearMeIcon,
   PhotoIcon,
+  ProfileIcon,
   SmartReportIcon,
   TrashIcon,
   type IconComponent,
@@ -23,6 +25,7 @@ import {
   campaigns,
   type Campaign,
 } from "@/lib/dashboard/campaigns";
+import { useMe } from "@/lib/dashboard/me-store";
 import { cn } from "@/lib/utils";
 
 /*
@@ -132,6 +135,7 @@ export function SmartReport({
   const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
   const [coords, setCoords] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+  const [dropping, setDropping] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof Values, string>>>(
     {},
   );
@@ -145,15 +149,21 @@ export function SmartReport({
   };
 
   const kind = KINDS.find((k) => k.key === v.kind);
+  // Signed in, the preview shows you; on the public site, just "You".
+  const signedIn = useMe().person;
+  const me = mode === "dashboard" ? signedIn : null;
 
   // The report as it will read: a title written from the answers.
   const title = useMemo(() => {
     const what = PROJECT_WORDS[v.category] ?? "public";
-    const where = [v.place.trim() || v.lga.trim(), v.state]
-      .filter(Boolean)
-      .join(", ");
+    // The LGA reads best in a title; a long landmark goes in the details.
+    const spot = v.lga.trim() || short(v.place, 28);
+    const where = [spot, v.state].filter(Boolean).join(", ");
     return `${kind?.word ?? "Report on"} ${what} project${where ? ` in ${where}` : ""}`;
   }, [kind, v.category, v.place, v.lga, v.state]);
+  const where = [short(v.place, 60), v.lga.trim(), v.state]
+    .filter(Boolean)
+    .join(", ");
 
   // Campaigns already tracking this kind of project here (state first).
   const matches = useMemo<Campaign[]>(() => {
@@ -288,39 +298,110 @@ export function SmartReport({
   return (
     <div ref={top} className="scroll-mt-24 space-y-3">
       {/* Progress: four slim bars with the step names */}
-      <ol className="grid grid-cols-4 gap-1.5" aria-label="Steps">
-        {STEPS.map((s, k) => (
-          <li key={s}>
-            <button
-              type="button"
-              onClick={() => k < step && go(k)}
-              disabled={k > step}
-              aria-current={k === step ? "step" : undefined}
-              className="group block w-full text-left disabled:cursor-default"
-            >
-              <span
-                className={cn(
-                  "block h-1 rounded-full transition-colors",
-                  k <= step ? "bg-primary" : "bg-(--field-line)",
-                )}
-              />
-              <span
-                className={cn(
-                  "mt-1.5 block truncate text-[0.6875rem]",
-                  k === step
-                    ? "font-semibold text-foreground"
-                    : k < step
-                      ? "text-foreground/70 group-hover:text-foreground"
-                      : "text-muted",
-                )}
+      {/* Progress: one continuous line made of the four steps' segments
+          (touching, no gaps), filling red as you go. Under it, each step's
+          mark sits beside its name: a red tick once passed, a red ring with
+          a pulsing dot for the current step, a grey ring for the rest.
+          Click a passed step to go back to it. */}
+      <ol className="grid grid-cols-4" aria-label="Steps">
+        {STEPS.map((s, k) => {
+          const state = k < step ? "done" : k === step ? "current" : "todo";
+          return (
+            <li key={s}>
+              <button
+                type="button"
+                onClick={() => state === "done" && go(k)}
+                disabled={state !== "done"}
+                aria-current={state === "current" ? "step" : undefined}
+                aria-label={`${s}${state === "done" ? " (done)" : ""}`}
+                className="group block w-full text-left disabled:cursor-default"
               >
-                <span className="hidden sm:inline">{k + 1}. </span>
-                {s}
-              </span>
-            </button>
-          </li>
-        ))}
+                <span
+                  className={cn(
+                    "relative block h-1.5 overflow-hidden bg-(--field-line)",
+                    k === 0 && "rounded-l-full",
+                    k === STEPS.length - 1 && "rounded-r-full",
+                  )}
+                >
+                  <span
+                    className="absolute inset-y-0 left-0 bg-primary transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style={{
+                      width:
+                        state === "done"
+                          ? "100%"
+                          : state === "current"
+                            ? "40%"
+                            : "0%",
+                    }}
+                  />
+                </span>
+                <span className="mt-2.5 hidden min-w-0 items-center gap-1.5 pr-2 sm:flex">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "relative grid size-4 shrink-0 place-items-center rounded-full transition-colors duration-300",
+                      state === "done" &&
+                        "ftm-tick bg-primary text-white group-hover:bg-primary-hover",
+                      state === "current" &&
+                        "bg-(--card) ring-[1.5px] ring-primary ring-inset",
+                      state === "todo" &&
+                        "bg-(--card) ring-[1.5px] ring-(--field-line) ring-inset",
+                    )}
+                  >
+                    {state === "done" && (
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={3.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="size-2.5"
+                      >
+                        <path
+                          className="ftm-tick-draw"
+                          pathLength={1}
+                          d="m5 12.5 4.5 4.5L19 7.5"
+                        />
+                      </svg>
+                    )}
+                    {state === "current" && (
+                      <span className="ftm-head size-1.5 rounded-full bg-primary" />
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "truncate text-xs transition-colors",
+                      state === "todo"
+                        ? "text-muted"
+                        : state === "current"
+                          ? "font-semibold text-foreground"
+                          : "font-medium text-foreground/70 group-hover:text-primary",
+                    )}
+                  >
+                    {s}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ol>
+      {/* Phones: under the line, just the step you're on and how far. */}
+      <p className="-mt-1 flex items-center justify-between text-xs sm:hidden">
+        <span className="flex items-center gap-1.5 font-semibold text-foreground">
+          <span
+            aria-hidden
+            className="grid size-4 place-items-center rounded-full ring-[1.5px] ring-primary ring-inset"
+          >
+            <span className="ftm-head size-1.5 rounded-full bg-primary" />
+          </span>
+          {STEPS[step]}
+        </span>
+        <span className="text-muted">
+          {step + 1}/{STEPS.length}
+        </span>
+      </p>
 
       <section className="rounded-[7px] bg-(--card)">
         {step === 0 && (
@@ -455,22 +536,62 @@ export function SmartReport({
               maxLength={1500}
               counter
             />
-            <Input
-              label="When did you see it?"
-              type="date"
-              value={v.seen}
-              onChange={(e) => put("seen", e.target.value)}
-              className="sm:max-w-60"
-            />
-            <div>
-              <p className="mb-1.5 text-xs font-semibold text-foreground/80">
-                Photos <span className="font-normal text-muted">(up to 6)</span>
-              </p>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {/* The date and the photo box share a row and fill it; photos
+                you add line up under them, across the full width. */}
+            <div className="grid gap-4 sm:grid-cols-[13rem_minmax(0,1fr)]">
+              <Input
+                label="When did you see it?"
+                type="date"
+                value={v.seen}
+                onChange={(e) => put("seen", e.target.value)}
+              />
+              <div>
+                <div className="mb-1.5 flex items-baseline justify-between">
+                  <p className="text-xs font-semibold text-foreground/80">
+                    Photos
+                  </p>
+                  <span className="text-[0.6875rem] text-muted">
+                    {photos.length}/6
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => picker.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDropping(true);
+                  }}
+                  onDragLeave={() => setDropping(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDropping(false);
+                    addPhotos(e.dataTransfer.files);
+                  }}
+                  disabled={photos.length >= 6}
+                  className={cn(
+                    "flex h-10 w-full items-center justify-center gap-2 rounded-md border-[1.5px] border-dashed text-[0.8125rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                    dropping
+                      ? "border-primary bg-(--tint) text-foreground"
+                      : "border-(--field-line) text-muted hover:border-primary/60 hover:text-foreground",
+                  )}
+                >
+                  <PhotoIcon className="size-4" />
+                  {photos.length >= 6 ? (
+                    "6 photos added"
+                  ) : (
+                    <span className="font-semibold whitespace-nowrap text-foreground">
+                      Add photos
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
+            {photos.length > 0 && (
+              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {photos.map((p) => (
-                  <div
+                  <li
                     key={p.id}
-                    className="group relative aspect-square overflow-hidden rounded-md bg-(--subtle)"
+                    className="relative aspect-square overflow-hidden rounded-md bg-(--subtle)"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
                     <img
@@ -485,46 +606,36 @@ export function SmartReport({
                         setPhotos((ps) => ps.filter((x) => x.id !== p.id));
                       }}
                       aria-label="Remove photo"
-                      className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-black/60 text-white"
+                      className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-black/60 text-white"
                     >
                       <svg
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth={2.2}
+                        strokeWidth={2.4}
                         strokeLinecap="round"
                         aria-hidden
-                        className="size-3"
+                        className="size-2.5"
                       >
                         <path d="M7 7l10 10M17 7 7 17" />
                       </svg>
                     </button>
-                  </div>
+                  </li>
                 ))}
-                {photos.length < 6 && (
-                  <button
-                    type="button"
-                    onClick={() => picker.current?.click()}
-                    className="flex aspect-square flex-col items-center justify-center gap-1 rounded-md border-[1.5px] border-dashed border-(--field-line) text-muted transition-colors hover:border-primary/60 hover:text-foreground"
-                  >
-                    <PhotoIcon className="size-5" />
-                    <span className="text-[0.6875rem] font-medium">Add</span>
-                  </button>
-                )}
-              </div>
-              <input
-                ref={picker}
-                type="file"
-                accept="image/*"
-                multiple
-                className="sr-only"
-                tabIndex={-1}
-                onChange={(e) => {
-                  addPhotos(e.target.files);
-                  e.target.value = "";
-                }}
-              />
-            </div>
+              </ul>
+            )}
+            <input
+              ref={picker}
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              tabIndex={-1}
+              onChange={(e) => {
+                addPhotos(e.target.files);
+                e.target.value = "";
+              }}
+            />
           </Step>
         )}
 
@@ -533,37 +644,92 @@ export function SmartReport({
             title="Your smart report"
             note="Written from your answers. Check it, then send."
           >
-            {/* The report as it will read */}
-            <div className="rounded-md border border-(--field-line) p-4">
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-wide text-(--ink-accent) uppercase">
-                <SmartReportIcon className="size-3.5" />
-                Smart summary
-              </p>
-              <h3 className="mt-1.5 text-[0.9375rem] font-semibold text-foreground">
-                {title}
-              </h3>
-              <dl className="mt-3 grid gap-x-6 gap-y-2 text-[0.8125rem] sm:grid-cols-2">
-                <Fact label="What">{kind?.label}</Fact>
-                <Fact label="Project">{v.category}</Fact>
-                <Fact label="Where">
-                  {[v.place.trim(), v.lga.trim(), v.state]
-                    .filter(Boolean)
-                    .join(", ")}
-                </Fact>
-                <Fact label="Seen">
-                  {v.seen ? formatDate(v.seen) : "Not given"}
-                </Fact>
-                {coords && <Fact label="Pinned">{coords}</Fact>}
-                <Fact label="Evidence">
+            {/* The report as it will look once it's out */}
+            <article className="overflow-hidden rounded-md border border-(--field-line)">
+              <header className="flex items-center gap-2.5 px-4 pt-4">
+                {v.anonymous || !me ? (
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-(--pill) text-(--ink-accent)">
+                    <ProfileIcon className="size-[1.125rem]" />
+                  </span>
+                ) : (
+                  <Avatar person={me} size="md" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {v.anonymous ? "Anonymous tracker" : (me?.name ?? "You")}
+                  </p>
+                  <p className="flex items-center gap-1 text-xs whitespace-nowrap text-muted">
+                    <SmartReportIcon className="size-3.5 shrink-0" />
+                    Smart report · Just now
+                  </p>
+                </div>
+                {kind && (
+                  <span className="hidden shrink-0 items-center gap-1 rounded-full bg-(--tint) px-2.5 py-1 text-[0.6875rem] font-semibold text-primary sm:inline-flex">
+                    <kind.icon className="size-3.5" />
+                    {kind.label}
+                  </span>
+                )}
+              </header>
+
+              <div className="px-4 pt-3 pb-4">
+                <h3 className="text-[0.9375rem]/6 font-semibold text-foreground">
+                  {title}
+                </h3>
+                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted">
+                  <span className="inline-flex min-w-0 items-center gap-1">
+                    <NearMeIcon className="size-3.5 shrink-0" />
+                    <span className="truncate">{where}</span>
+                  </span>
+                  <span aria-hidden>·</span>
+                  <span>{v.category}</span>
+                  {v.seen && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span>Seen {formatDate(v.seen)}</span>
+                    </>
+                  )}
+                </p>
+                <p className="mt-2.5 line-clamp-4 text-[0.8125rem]/6 text-foreground/80">
+                  {v.story.trim()}
+                </p>
+
+                {photos.length > 0 && (
+                  <div className="mt-3 grid grid-cols-3 gap-1.5">
+                    {photos.slice(0, 3).map((p, k) => (
+                      <div
+                        key={p.id}
+                        className="relative aspect-[4/3] overflow-hidden rounded-[5px] bg-(--subtle)"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
+                        <img
+                          src={p.url}
+                          alt=""
+                          className="size-full object-cover"
+                        />
+                        {k === 2 && photos.length > 3 && (
+                          <span className="absolute inset-0 grid place-items-center bg-black/50 text-sm font-semibold text-white">
+                            +{photos.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* What backs it up */}
+              <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t border-(--line) px-4 py-2.5 text-xs text-muted">
+                <Check on={photos.length > 0}>
                   {photos.length
                     ? `${photos.length} photo${photos.length > 1 ? "s" : ""}`
                     : "No photos"}
-                </Fact>
-              </dl>
-              <p className="mt-3 border-t border-(--line) pt-3 text-[0.8125rem]/6 text-foreground/80">
-                {v.story.trim()}
-              </p>
-            </div>
+                </Check>
+                <Check on={!!coords}>
+                  {coords ? "Location pinned" : "No pin"}
+                </Check>
+                <Check on={!!v.seen}>{v.seen ? "Date given" : "No date"}</Check>
+              </footer>
+            </article>
 
             {/* Campaigns already tracking this */}
             <div>
@@ -572,11 +738,11 @@ export function SmartReport({
               </p>
               <p className="mt-0.5 text-xs text-muted">
                 {matches.length
-                  ? "These campaigns already track this kind of project nearby. Linking puts your report in front of their followers."
+                  ? "These campaigns track this kind of project nearby. Linking puts your report in front of their followers."
                   : "No campaign tracks this yet. Your report can start one."}
               </p>
               {matches.length > 0 && (
-                <ul className="mt-2.5 space-y-2">
+                <ul className="mt-2.5 divide-y divide-(--line) overflow-hidden rounded-md border border-(--field-line)">
                   {matches.map((c) => {
                     const on = v.linked.includes(c.id);
                     return (
@@ -593,16 +759,30 @@ export function SmartReport({
                                 : [...v.linked, c.id],
                             )
                           }
-                          className={cn(
-                            "flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors",
-                            on
-                              ? "border-primary bg-(--tint)"
-                              : "border-(--field-line) hover:border-foreground/25",
-                          )}
+                          className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-(--hover)"
                         >
+                          <span className="relative size-10 shrink-0 overflow-hidden rounded-[5px] bg-(--subtle)">
+                            {c.cover && (
+                              // eslint-disable-next-line @next/next/no-img-element -- a small thumbnail
+                              <img
+                                src={c.cover}
+                                alt=""
+                                className="size-full object-cover"
+                              />
+                            )}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[0.8125rem] font-semibold text-foreground">
+                              {c.title}
+                            </span>
+                            <span className="block truncate text-xs text-muted">
+                              {c.lga}, {c.state} ·{" "}
+                              {c.followers.toLocaleString("en-NG")} following
+                            </span>
+                          </span>
                           <span
                             className={cn(
-                              "grid size-5 shrink-0 place-items-center rounded-[5px] border-[1.5px]",
+                              "grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors",
                               on
                                 ? "border-primary bg-primary text-white"
                                 : "border-foreground/25",
@@ -622,14 +802,6 @@ export function SmartReport({
                                 <path d="m5 12.5 4.5 4.5L19 7.5" />
                               </svg>
                             )}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[0.8125rem] font-semibold text-foreground">
-                              {c.title}
-                            </span>
-                            <span className="block text-xs text-muted">
-                              {c.lga}, {c.state} · {c.followers} following
-                            </span>
                           </span>
                         </button>
                       </li>
@@ -708,19 +880,47 @@ function Step({
   );
 }
 
-function Fact({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+/** A small "what backs it up" item: a tick when it's there. */
+function Check({ on, children }: { on: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex gap-2">
-      <dt className="w-16 shrink-0 text-muted">{label}</dt>
-      <dd className="min-w-0 text-foreground">{children || "—"}</dd>
-    </div>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1",
+        on && "font-medium text-foreground",
+      )}
+    >
+      <span
+        className={cn(
+          "grid size-3.5 place-items-center rounded-full",
+          on ? "bg-emerald-500 text-white" : "bg-(--field-line)",
+        )}
+      >
+        {on && (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={3.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+            className="size-2"
+          >
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
+          </svg>
+        )}
+      </span>
+      {children}
+    </span>
   );
+}
+
+/** Trim to `n` characters at a word, with "…". */
+function short(text: string, n: number) {
+  const t = text.trim().replace(/\s+/g, " ");
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > n / 2 ? cut.lastIndexOf(" ") : n).trim()}…`;
 }
 
 /** A short reference from the report's content, e.g. "SR-4K9QZ". */

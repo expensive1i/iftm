@@ -51,7 +51,8 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
       <nav
         aria-label="Breadcrumb"
         // Its own full-width row, so the card and the side column start level.
-        className="flex items-center gap-1 text-xs text-muted lg:col-span-full"
+        // Phones: the top bar has ‹ back and the page name instead.
+        className="hidden items-center gap-1 text-xs text-muted lg:col-span-full lg:flex"
       >
         <Link href="/campaigns" className="hover:text-foreground">
           Campaigns

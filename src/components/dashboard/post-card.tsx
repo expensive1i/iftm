@@ -278,7 +278,7 @@ export function PostCard({ post }: { post: Post }) {
           <p
             ref={measure}
             className={cn(
-              "mt-1 text-justify text-sm/6 text-pretty [hyphens:auto] text-foreground/75 [text-justify:inter-word]",
+              "mt-1 text-left text-sm/6 text-pretty [hyphens:auto] text-foreground/75 sm:text-justify sm:[text-justify:inter-word]",
               !more && "line-clamp-3",
             )}
           >

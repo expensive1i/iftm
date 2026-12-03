@@ -30,7 +30,7 @@ export function PageGrid({
   return (
     <div
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-7 pb-8",
+        "grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-4 pb-8 lg:pt-7",
         aside && "lg:grid-cols-[minmax(0,1fr)_20rem]",
       )}
     >
@@ -91,7 +91,8 @@ export function PageIntro({
           </p>
         )}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {/* Phones: the action (e.g. Create new campaign) spans the width. */}
+      {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
     </div>
   );
 }

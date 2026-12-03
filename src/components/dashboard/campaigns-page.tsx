@@ -76,11 +76,11 @@ export function CampaignsPage() {
             action={
               <Link
                 href="/campaigns/new"
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
+                className="flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover sm:inline-flex sm:h-9 sm:w-auto"
               >
                 <PlusIcon className="size-4" />
                 <span className="hidden sm:inline">New campaign</span>
-                <span className="sm:hidden">New</span>
+                <span className="sm:hidden">Create new campaign</span>
               </Link>
             }
           />

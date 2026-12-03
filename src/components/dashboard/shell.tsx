@@ -14,7 +14,6 @@ import {
   MessagesIcon,
   NotificationsIcon,
   OrganizationsIcon,
-  PlusIcon,
   SearchIcon,
   SavedIcon,
   SidebarIcon,
@@ -90,8 +89,24 @@ const SUB_SCREENS: Record<string, { title: string; back: string }> = {
   "/groups/new": { title: "Create group", back: "/groups" },
 };
 
-const MOBILE_LEFT = ["/feed", "/trends"];
-const MOBILE_RIGHT = ["/smart-report", "/campaigns"];
+/* Phones: the name in the top bar for each main page. */
+const PAGE_NAMES: Record<string, string> = {
+  "/trends": "Trends",
+  "/smart-report": "Smart report",
+  "/campaigns": "Campaigns",
+  "/groups": "Groups",
+  "/profile": "Profile",
+};
+
+/* The phone tab bar: five pages, evenly spaced. Creating a campaign or a
+   group starts from the button on those pages. */
+const MOBILE_TABS = [
+  "/feed",
+  "/trends",
+  "/smart-report",
+  "/campaigns",
+  "/groups",
+];
 
 const EASE = "duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
@@ -102,7 +117,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
   // Phones: pages opened from your profile (and the create forms) are
   // sub-screens with their own top bar and no bottom tab bar.
-  const sub = SUB_SCREENS[path];
+  const sub =
+    SUB_SCREENS[path] ??
+    // A single campaign (/campaigns/<id>) is a sub-screen of Campaigns.
+    (path.startsWith("/campaigns/")
+      ? { title: "Campaign", back: "/campaigns" }
+      : undefined);
+  // Phones: the main pages show their name in the top bar (the Feed
+  // keeps the logo, as home).
+  const pageName = PAGE_NAMES[path];
   const collapsed = useSidebarCollapsed();
   const toggle = () => setSidebarCollapsed(!collapsed);
   // On phones and tablets the sidebar slides in over the page.
@@ -382,10 +405,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               >
                 <ChevronRightIcon className="size-5 rotate-180" />
               </Link>
-              <p className="truncate text-base font-semibold text-foreground">
+              <h1 className="truncate text-lg font-bold text-foreground">
                 {sub.title}
-              </p>
+              </h1>
             </div>
+          ) : pageName ? (
+            // Phones: the page's own name, big, where the logo would be.
+            <h1 className="mr-auto truncate pl-1 text-xl font-bold tracking-tight text-foreground lg:hidden">
+              {pageName}
+            </h1>
           ) : (
             <div className="mr-auto flex items-center gap-1 pl-1 lg:hidden">
               <Link href="/feed" aria-label="Follow The Money home">
@@ -463,29 +491,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <SearchModal open={searching} onClose={() => setSearching(false)} />
 
       {/* Phones and tablets: the main pages as a tab bar at the bottom, with
-          a round red "+" in the centre to start a campaign. */}
+          no centre button: create from the Campaigns and Groups pages. */}
       <nav
         aria-label="Main"
         className={cn(
-          "fixed inset-x-0 bottom-0 z-40 h-16 items-center justify-center gap-1 border-t border-(--line) bg-(--chrome) px-3 pb-[env(safe-area-inset-bottom)] lg:hidden",
+          "fixed inset-x-0 bottom-0 z-40 h-16 items-stretch justify-between border-t border-(--line) bg-(--chrome) px-3 pb-[env(safe-area-inset-bottom)] lg:hidden",
           sub ? "hidden" : "flex",
         )}
       >
-        {MOBILE_LEFT.map((h) => (
-          <TabLink
-            key={h}
-            item={NAV.find((n) => n.href === h)!}
-            on={active(h)}
-          />
-        ))}
-        <Link
-          href="/campaigns/new"
-          aria-label="New campaign"
-          className="mx-1 grid size-12 shrink-0 -translate-y-2 place-items-center rounded-full bg-primary text-white shadow-[0_6px_16px_-4px_rgb(211_0_15/0.55)] ring-4 ring-(--chrome) transition-transform active:scale-95"
-        >
-          <PlusIcon className="size-6" />
-        </Link>
-        {MOBILE_RIGHT.map((h) => (
+        {MOBILE_TABS.map((h) => (
           <TabLink
             key={h}
             item={NAV.find((n) => n.href === h)!}
@@ -630,7 +644,7 @@ function TabLink({
       href={href}
       aria-current={on ? "page" : undefined}
       className={cn(
-        "flex w-[4.5rem] flex-col items-center justify-center gap-1 text-[0.6875rem]",
+        "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] whitespace-nowrap",
         on ? "font-semibold text-primary" : "text-foreground/60",
       )}
     >
