@@ -100,7 +100,7 @@ export function RichEditor({
       <div
         role="toolbar"
         aria-label="Formatting"
-        className="flex items-center gap-0.5 px-3 sm:px-5"
+        className="mt-3 flex items-center gap-0.5 px-3 sm:mt-4 sm:px-5"
       >
         <Tool
           label="Bold (Ctrl B)"
@@ -148,7 +148,7 @@ export function RichEditor({
       </div>
       <EditorContent
         editor={editor}
-        className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 sm:px-6 [&>div]:min-h-full"
+        className="min-h-40 flex-1 overflow-y-auto px-4 pt-2 pb-3 sm:min-h-56 sm:px-6 [&>div]:min-h-full"
       />
     </div>
   );

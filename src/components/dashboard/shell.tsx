@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Avatar, Name } from "@/components/dashboard/avatar";
 import {
   CampaignsIcon,
+  ChevronRightIcon,
   GroupsIcon,
   HomeIcon,
   MessagesIcon,
@@ -74,6 +75,18 @@ const NAV: {
 /* The pages in the phone tab bar; the rest are in the menu. */
 /* The phone tab bar: two pages, the round "+" (new campaign), two pages.
    The rest are in the menu. */
+/* Phone sub-screens: their top bar shows ‹ back and the page name. */
+const SUB_SCREENS: Record<string, { title: string; back: string }> = {
+  "/profile/reports": { title: "My reports", back: "/profile" },
+  "/profile/photos": { title: "Field photos", back: "/profile" },
+  "/saved": { title: "Saved", back: "/profile" },
+  "/organizations": { title: "Organizations", back: "/profile" },
+  "/messages": { title: "Messages", back: "/profile" },
+  "/notifications": { title: "Notifications", back: "/profile" },
+  "/campaigns/new": { title: "New campaign", back: "/campaigns" },
+  "/groups/new": { title: "Create group", back: "/groups" },
+};
+
 const MOBILE_LEFT = ["/feed", "/trends"];
 const MOBILE_RIGHT = ["/campaigns", "/groups"];
 
@@ -82,6 +95,9 @@ const EASE = "duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]";
 export function DashboardShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
+  // Phones: pages opened from your profile (and the create forms) are
+  // sub-screens with their own top bar and no bottom tab bar.
+  const sub = SUB_SCREENS[path];
   const collapsed = useSidebarCollapsed();
   const toggle = () => setSidebarCollapsed(!collapsed);
   // On phones and tablets the sidebar slides in over the page.
@@ -111,7 +127,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }, [collapsed]);
 
   return (
-    <div className="dash flex min-h-dvh">
+    <div className="dash flex min-h-dvh" data-subpage={sub ? "" : undefined}>
       {/* Sidebar, in the reference's style: the logo row joins the top
           bar; below it, on the page grey, a profile card, a menu card
           (solid pill for the current page, small count badges, then your
@@ -352,24 +368,44 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-30 flex h-16 items-center justify-end bg-(--chrome) px-3">
           {/* Phones and tablets: the logo mark (the bottom bar and your
               profile take you everywhere, so there's no menu button). */}
-          <div className="mr-auto flex items-center gap-1 pl-1 lg:hidden">
-            <Link href="/feed" aria-label="Follow The Money home">
-              <Image
-                src="/brand/ftm-mark.png"
-                alt="Follow The Money"
-                width={790}
-                height={731}
-                className="h-7 w-auto"
-              />
-            </Link>
-          </div>
+          {sub ? (
+            <div className="mr-auto flex min-w-0 items-center gap-1 lg:hidden">
+              <Link
+                href={sub.back}
+                aria-label="Back"
+                className="grid size-10 shrink-0 place-items-center rounded-full text-foreground/80 hover:bg-(--hover)"
+              >
+                <ChevronRightIcon className="size-5 rotate-180" />
+              </Link>
+              <p className="truncate text-base font-semibold text-foreground">
+                {sub.title}
+              </p>
+            </div>
+          ) : (
+            <div className="mr-auto flex items-center gap-1 pl-1 lg:hidden">
+              <Link href="/feed" aria-label="Follow The Money home">
+                <Image
+                  src="/brand/ftm-mark.png"
+                  alt="Follow The Money"
+                  width={790}
+                  height={731}
+                  className="h-7 w-auto"
+                />
+              </Link>
+            </div>
+          )}
           {/* Centred on the whole window (logo row included), not just the
               main column; never wide enough to touch the logo on the left
               or the buttons on the right. */}
           <div className="fixed top-3.5 left-1/2 z-50 hidden w-[min(44rem,calc(100vw-36rem))] -translate-x-1/2 lg:block">
             <HeaderSearch onOpen={() => setSearching(true)} />
           </div>
-          <div className="flex items-center justify-end gap-1.5">
+          <div
+            className={cn(
+              "items-center justify-end gap-1.5",
+              sub ? "hidden lg:flex" : "flex",
+            )}
+          >
             <button
               type="button"
               onClick={() => setSearching(true)}
@@ -415,7 +451,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="pb-20 lg:pb-0">{children}</div>
+        <div className={cn(sub ? "pb-6" : "pb-20", "lg:pb-0")}>{children}</div>
       </div>
 
       <SearchModal open={searching} onClose={() => setSearching(false)} />
@@ -424,7 +460,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           a round red "+" in the centre to start a campaign. */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-center gap-1 border-t border-(--line) bg-(--chrome) px-3 pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-40 h-16 items-center justify-center gap-1 border-t border-(--line) bg-(--chrome) px-3 pb-[env(safe-area-inset-bottom)] lg:hidden",
+          sub ? "hidden" : "flex",
+        )}
       >
         {MOBILE_LEFT.map((h) => (
           <TabLink

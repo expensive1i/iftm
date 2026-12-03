@@ -13,6 +13,8 @@ import {
   MessagesIcon,
   NotificationsIcon,
   OrganizationsIcon,
+  PhotoIcon,
+  ReportsIcon,
   SavedIcon,
   type IconComponent,
 } from "@/components/icons";
@@ -32,9 +34,10 @@ import { cn } from "@/lib/utils";
  * centred, the counts in three columns, Edit profile across the width;
  * then the places the menu used to hold, as rows in separate blocks with
  * a fine line between rows (Saved, My groups, Organizations · Messages,
- * Notifications · Log out). The tabs follow in their own card.
+ * Notifications · Log out), with My reports and Field photos opening their
+ * own pages (/profile/reports, /profile/photos).
  *
- * Below, on both: your reports, or your field photos as an even grid.
+ * Wide screens show your reports, or your field photos, under the card.
  */
 export function Profile() {
   const { person, bio, stats, joined, photos } = profile;
@@ -124,6 +127,21 @@ export function Profile() {
         </section>
 
         <Block>
+          <Row
+            href="/profile/reports"
+            icon={ReportsIcon}
+            label="My reports"
+            note={String(own.length)}
+          />
+          <Row
+            href="/profile/photos"
+            icon={PhotoIcon}
+            label="Field photos"
+            note={String(photos.length)}
+          />
+        </Block>
+
+        <Block>
           <Row href="/saved" icon={SavedIcon} label="Saved" />
           <Row href="/groups" icon={GroupsIcon} label="My groups" />
           <Row
@@ -158,42 +176,13 @@ export function Profile() {
             </Link>
           </li>
         </Block>
-
-        <section className="rounded-md bg-(--card) px-4 py-3">
-          <Tabs label="Profile" tabs={tabs} value={tab} onChange={setTab} />
-        </section>
       </div>
 
-      {tab === "posts" ? (
-        own.length > 0 ? (
-          <div className="mx-auto w-full max-w-[45rem] space-y-3">
-            {own.map((p) => (
-              <PostCard key={p.id} post={p} />
-            ))}
-          </div>
-        ) : (
-          <Empty title="No reports yet">
-            Your posts about public money will show here.
-          </Empty>
-        )
-      ) : (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-          {photos.map((src) => (
-            <li
-              key={src}
-              className="relative aspect-square overflow-hidden rounded-md bg-(--hover)"
-            >
-              <Image
-                src={src}
-                alt=""
-                fill
-                sizes="(min-width: 1280px) 240px, 45vw"
-                className="object-cover"
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Wide screens: the tab's content. Phones open these as their own
+          pages from the rows above. */}
+      <div className="hidden lg:block">
+        {tab === "posts" ? <ReportsList /> : <PhotoGrid />}
+      </div>
     </PageGrid>
   );
 }
@@ -213,11 +202,14 @@ function Row({
   icon: Glyph,
   label,
   count = 0,
+  note,
 }: {
   href: string;
   icon: IconComponent;
   label: string;
   count?: number;
+  /** A plain grey figure on the right, e.g. how many reports. */
+  note?: string;
 }) {
   return (
     <li>
@@ -227,6 +219,7 @@ function Row({
       >
         <Glyph className="size-5 shrink-0 text-foreground/60" />
         <span className="flex-1">{label}</span>
+        {note && <span className="text-[0.8125rem] text-muted">{note}</span>}
         {count > 0 && (
           <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[0.6875rem] font-bold text-white">
             {count}
@@ -235,5 +228,95 @@ function Row({
         <ChevronRightIcon className="size-4 text-foreground/35" />
       </Link>
     </li>
+  );
+}
+
+/** Your reports (posts). */
+function ReportsList() {
+  const own = posts.filter((p) => p.author.handle === profile.person.handle);
+  return own.length > 0 ? (
+    <div className="mx-auto w-full max-w-[45rem] space-y-3">
+      {own.map((p) => (
+        <PostCard key={p.id} post={p} />
+      ))}
+    </div>
+  ) : (
+    <Empty title="No reports yet">
+      Your posts about public money will show here.
+    </Empty>
+  );
+}
+
+/** Your field photos, as an even grid. */
+function PhotoGrid() {
+  return (
+    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+      {profile.photos.map((src) => (
+        <li
+          key={src}
+          className="relative aspect-square overflow-hidden rounded-md bg-(--hover)"
+        >
+          <Image
+            src={src}
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 240px, 45vw"
+            className="object-cover"
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A profile sub-page (My reports, Field photos): back to Profile, a title. */
+function SubPage({
+  title,
+  note,
+  children,
+}: {
+  title: string;
+  note: string;
+  children: ReactNode;
+}) {
+  return (
+    <PageGrid>
+      <div className="page-title flex items-center gap-2 border-b border-(--line) pb-3">
+        <Link
+          href="/profile"
+          aria-label="Back to profile"
+          className="-ml-1.5 grid size-9 place-items-center rounded-md text-foreground/70 hover:bg-(--hover) hover:text-foreground"
+        >
+          <ChevronRightIcon className="size-5 rotate-180" />
+        </Link>
+        <div>
+          <h1 className="text-base font-semibold text-foreground">{title}</h1>
+          <p className="text-xs text-muted">{note}</p>
+        </div>
+      </div>
+      {children}
+    </PageGrid>
+  );
+}
+
+/** /profile/reports */
+export function ProfileReportsPage() {
+  const n = posts.filter(
+    (p) => p.author.handle === profile.person.handle,
+  ).length;
+  return (
+    <SubPage title="My reports" note={`${n} ${n === 1 ? "report" : "reports"}`}>
+      <ReportsList />
+    </SubPage>
+  );
+}
+
+/** /profile/photos */
+export function ProfilePhotosPage() {
+  const n = profile.photos.length;
+  return (
+    <SubPage title="Field photos" note={`${n} ${n === 1 ? "photo" : "photos"}`}>
+      <PhotoGrid />
+    </SubPage>
   );
 }

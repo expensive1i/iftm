@@ -271,22 +271,26 @@ export function PostSheet({
             </ul>
           </div>
 
-          {/* Wider screens: small tool buttons, then a footer with Post */}
-          <div className="hidden items-center gap-1 px-5 pb-3 sm:flex">
+          {/* Wider screens: "Add to your post" on its own row, with clear
+              labelled buttons; then a footer with Post */}
+          <div className="hidden flex-wrap items-center gap-2 border-t border-(--line) px-6 py-3 sm:flex">
+            <span className="mr-1 text-xs font-medium text-muted">
+              Add to your post
+            </span>
             <ToolButton
               icon={PhotoIcon}
-              label="Add a photo"
+              label="Photo"
               tint="text-foreground/60"
               onClick={pickPhotos}
             />
             <ToolButton
               icon={NearMeIcon}
-              label="Add a location"
+              label="Location"
               tint="text-foreground/60"
             />
             <ToolButton
               icon={CampaignsIcon}
-              label="Tag a campaign"
+              label="Campaign"
               tint="text-foreground/60"
             />
           </div>
@@ -334,11 +338,10 @@ function ToolButton({
     <button
       type="button"
       onClick={onClick}
-      aria-label={label}
-      title={label}
-      className="grid size-9 place-items-center rounded-full hover:bg-(--hover)"
+      className="inline-flex h-9 items-center gap-2 rounded-full border border-(--field-line) px-3.5 text-[0.8125rem] font-medium text-foreground/80 transition-colors hover:bg-(--hover) hover:text-foreground"
     >
       <Glyph className={cn("size-[1.125rem]", tint)} />
+      {label}
     </button>
   );
 }

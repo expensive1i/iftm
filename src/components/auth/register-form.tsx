@@ -219,22 +219,11 @@ export function RegisterForm() {
           next, then a four-part bar with every step's name; finished steps
           fill red and get a tick. */}
       <div className="mb-10">
-        <div
-          className="flex items-baseline justify-between gap-4"
-          aria-live="polite"
-        >
-          <p className="text-sm text-muted">
-            Step {step + 1} of {STEPS.length}
-            <span className="mx-2 text-foreground/25">·</span>
-            <span className="font-semibold text-foreground">{s.title}</span>
-          </p>
-          <p className="text-xs text-muted">
-            {step < STEPS.length - 1
-              ? `Next: ${STEPS[step + 1].title}`
-              : "Last step"}
-          </p>
-        </div>
-        <ol className="mt-3 grid grid-cols-4 gap-2" aria-label="Sign-up steps">
+        {/* Screen readers still hear where you are. */}
+        <p className="sr-only" aria-live="polite">
+          Step {step + 1} of {STEPS.length}: {s.title}
+        </p>
+        <ol className="grid grid-cols-4 gap-2" aria-label="Sign-up steps">
           {STEPS.map((st, i) => {
             const state = i < step ? "done" : i === step ? "current" : "todo";
             return (

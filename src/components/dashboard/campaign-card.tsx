@@ -30,43 +30,43 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
       href={`/campaigns/${c.id}`}
       className="flex h-full flex-col overflow-hidden rounded-[7px] bg-(--card)"
     >
-      <div className="relative m-3 mb-0 aspect-[16/9] shrink-0 overflow-hidden rounded-[5px] bg-(--subtle)">
+      <div className="relative m-2.5 mb-0 aspect-[16/10] shrink-0 overflow-hidden rounded-[5px] bg-(--subtle)">
         {c.cover && (
           <Image
             src={c.cover}
             alt=""
             fill
-            sizes="(min-width: 1280px) 360px, 45vw"
+            sizes="(min-width: 1280px) 300px, (min-width: 640px) 45vw, 92vw"
             unoptimized={c.cover.startsWith("blob:")}
             className="object-cover"
           />
         )}
-        <span className="absolute top-3 left-3">
+        <span className="absolute top-2 left-2">
           <StatusBadge status={c.status} />
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+      <div className="flex flex-1 flex-col px-3.5 pt-3 pb-3.5">
+        <p className="flex min-w-0 items-center gap-1 text-[0.6875rem] text-muted">
           <span className="truncate">{c.category}</span>
           <span aria-hidden>·</span>
-          <NearMeIcon className="size-3.5 shrink-0" />
+          <NearMeIcon className="size-3 shrink-0" />
           <span className="truncate">
             {c.lga}, {c.state}
           </span>
         </p>
-        <h3 className="mt-2 line-clamp-2 text-base leading-snug font-semibold text-foreground">
+        <h3 className="mt-1.5 line-clamp-2 text-sm leading-snug font-semibold text-foreground">
           {c.title}
         </h3>
-        <p className="mt-1.5 line-clamp-2 text-sm text-foreground/65">
+        <p className="mt-1 line-clamp-2 text-xs/5 text-foreground/65">
           {c.excerpt}
         </p>
 
         {c.budget !== undefined && (
-          <div className="mt-4">
-            <div className="flex items-baseline justify-between text-xs text-muted">
+          <div className="mt-3">
+            <div className="flex items-baseline justify-between text-[0.6875rem] text-muted">
               <span>
-                <span className="text-sm font-semibold text-foreground">
+                <span className="text-[0.8125rem] font-semibold text-foreground">
                   {naira(c.budget)}
                 </span>{" "}
                 budget
@@ -74,7 +74,7 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
               {pct !== null && <span>{pct}% spent</span>}
             </div>
             {pct !== null && (
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-(--subtle)">
+              <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-(--subtle)">
                 <div
                   className="h-full rounded-full bg-primary"
                   style={{ width: `${pct}%` }}
@@ -85,7 +85,7 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
         )}
 
         <div className="flex-1" />
-        <div className="mt-5 flex items-center gap-2 border-t border-(--line) pt-4 text-xs text-muted">
+        <div className="mt-3.5 flex items-center gap-1.5 border-t border-(--line) pt-3 text-[0.6875rem] text-muted">
           <Avatar person={c.author} size="xs" />
           <span className="truncate font-semibold text-foreground">
             {c.author.name}
@@ -102,7 +102,8 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
   );
 }
 
-/** Campaign cards in a grid: two across when there's room, else one. */
+/** Campaign cards in a grid: two across when there's room (three on the
+    Campaigns page), else one. */
 export function CampaignGrid({
   children,
   three,
@@ -116,7 +117,9 @@ export function CampaignGrid({
       <div
         className={cn(
           "grid gap-3",
-          three ? "@xl:grid-cols-2 @3xl:grid-cols-3" : "@2xl:grid-cols-2",
+          three
+            ? "grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3"
+            : "@2xl:grid-cols-2",
         )}
       >
         {children}

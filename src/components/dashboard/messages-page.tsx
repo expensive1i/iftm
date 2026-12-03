@@ -78,7 +78,7 @@ export function MessagesPage() {
 
   return (
     <div className="px-3 pt-7 pb-3">
-      <h1 className="mb-3 border-b border-(--line) pb-3 text-base font-semibold text-foreground">
+      <h1 className="page-title mb-3 border-b border-(--line) pb-3 text-base font-semibold text-foreground">
         Messages
       </h1>
       <div className="grid h-[calc(100dvh-12.5rem)] min-h-[28rem] grid-cols-1 overflow-hidden rounded-[7px] bg-(--card) lg:grid-cols-[20rem_minmax(0,1fr)]">

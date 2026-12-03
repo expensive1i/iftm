@@ -105,3 +105,17 @@
 .dash textarea {
   caret-color: var(--primary);
 }
+
+/* Headings in the dashboard use the same font as the site's menus (Inter),
+   not the display font, so the whole app reads as one. */
+.dash :is(h1, h2, h3, h4) {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Phone sub-screens: the top bar already shows the page name, so the
+   page's own title row hides there. */
+@media (max-width: 1023.98px) {
+  .dash[data-subpage] .page-title {
+    display: none;
+  }
+}

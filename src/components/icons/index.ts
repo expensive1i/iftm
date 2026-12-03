@@ -28,6 +28,7 @@ export { OrganizationsIcon } from "./organizations";
 export { PhotoIcon } from "./photo";
 export { PlusIcon } from "./plus";
 export { ProfileIcon } from "./profile";
+export { ReportsIcon } from "./reports";
 export { SavedIcon } from "./saved";
 export { SearchIcon } from "./search";
 export { SendIcon } from "./send";

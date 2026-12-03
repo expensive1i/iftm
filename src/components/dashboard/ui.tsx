@@ -81,7 +81,9 @@ export function PageIntro({
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-(--line) pb-3">
       <div className="min-w-0">
-        <h1 className="text-base font-semibold text-foreground">{title}</h1>
+        <h1 className="page-title text-base font-semibold text-foreground">
+          {title}
+        </h1>
         {description && <p className="text-xs text-muted">{description}</p>}
         {meta && (
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted">
