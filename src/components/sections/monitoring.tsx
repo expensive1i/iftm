@@ -3,7 +3,7 @@ import { Globe } from "@/components/sections/globe";
 import { mapCountries } from "@/components/sections/map-countries";
 
 const SHOWN = 7; // flags in the stack
-const TOTAL_COUNTRIES = 54; // "54+ countries" from the current site
+const TOTAL_COUNTRIES = mapCountries.length; // where the network is active
 import { Container } from "@/components/ui/container";
 import { WriteOn } from "@/components/ui/write-on";
 
@@ -46,12 +46,17 @@ export function Monitoring() {
 
         {/* Bottom-right row of flags, like pxxl's logo row */}
         <div className="lg:text-right">
-          <p className="text-[0.8125rem] text-white/50">Trackers reporting from</p>
-          {/* Overlapping stack, then a "+N" chip for the rest of the 54+ countries */}
+          <p className="text-[0.8125rem] text-white/50">
+            Trackers reporting from
+          </p>
+          {/* Overlapping stack, then a "+N" chip for the rest of the countries */}
           <ul className="mt-3 flex items-center -space-x-2 lg:justify-end">
             {mapCountries.slice(0, SHOWN).map((c) => (
               <li key={c.code} title={c.name}>
-                <FlagIcon flag={c.flag} className="size-8 rounded-full ring-[3px] ring-[#1d0306]" />
+                <FlagIcon
+                  flag={c.flag}
+                  className="size-8 rounded-full ring-[3px] ring-[#1d0306]"
+                />
                 <span className="sr-only">{c.name}</span>
               </li>
             ))}

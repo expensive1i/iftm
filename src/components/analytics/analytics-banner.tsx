@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Container } from "@/components/ui/container";
+import { countries } from "@/lib/analytics/countries";
 
 /*
  * Analytics page banner: the same title band as the About page (a darkened
@@ -65,8 +66,9 @@ export function AnalyticsBanner() {
               </p>
             </div>
             <p className="max-w-md text-[0.9375rem]/[1.7rem] text-white/80">
-              Campaigns, budgets and spending tracked by citizens in 54
-              countries, straight from the iFollowTheMoney platform.
+              Campaigns, budgets and spending tracked by citizens in{" "}
+              {countries.length} countries, straight from the iFollowTheMoney
+              platform.
             </p>
           </div>
         </Container>

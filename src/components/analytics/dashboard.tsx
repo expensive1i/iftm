@@ -198,7 +198,7 @@ export function AnalyticsDashboard({
             {[
               // [short label for phones, full label, value]
               ["Campaigns", "Campaigns across Africa", count(overview.total)],
-              ["Countries", "Countries with campaigns", `${activeCountries} / 54`],
+              ["Countries", "Countries with campaigns", `${activeCountries} / ${countries.length}`],
               ["Updated", "Last updated", ago(overview.fetchedAt, now)],
             ].map(([short, full, v], i) => (
               <div

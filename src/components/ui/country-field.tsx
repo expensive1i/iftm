@@ -27,7 +27,7 @@ function Flag({ code, className }: { code: string; className?: string }) {
 /**
  * A country picker that matches the site's fields: the label sits on the
  * border, the chosen country shows with its flag, and opening it gives a
- * searchable list of all 54 countries with flags. Keyboard: arrows to move,
+ * searchable list of the countries where iFollowTheMoney is active. Keyboard: arrows to move,
  * Enter to pick, Escape to close, type to search. The value is the
  * country's ISO2 code (e.g. "NG").
  */

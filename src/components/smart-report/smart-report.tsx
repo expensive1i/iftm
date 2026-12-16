@@ -1,12 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 
 import { Avatar } from "@/components/dashboard/avatar";
 import { Area, Choice, Input, Switch } from "@/components/dashboard/form-bits";
+import { Button, ButtonLink } from "@/components/dashboard/kit/button";
+import { PhotoThumb } from "@/components/dashboard/kit/photo-thumb";
+import { usePhotoPicks } from "@/components/dashboard/kit/use-photo-picks";
 import {
   CampaignsIcon,
+  CheckIcon,
   CheckCircleIcon,
   ChevronRightIcon,
   EyeOffIcon,
@@ -132,7 +135,8 @@ export function SmartReport({
     ...EMPTY,
     anonymous: mode === "public",
   });
-  const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
+  const pics = usePhotoPicks(6);
+  const { photos } = pics;
   const [coords, setCoords] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [dropping, setDropping] = useState(false);
@@ -140,7 +144,6 @@ export function SmartReport({
     {},
   );
   const [sent, setSent] = useState<string | null>(null);
-  const picker = useRef<HTMLInputElement>(null);
   const top = useRef<HTMLDivElement>(null);
 
   const put = <K extends keyof Values>(k: K, x: Values[K]) => {
@@ -213,17 +216,6 @@ export function SmartReport({
     );
   };
 
-  const addPhotos = (files: FileList | null) => {
-    if (!files) return;
-    const next = Array.from(files)
-      .filter((f) => f.type.startsWith("image/"))
-      .map((f) => ({
-        id: `${f.name}-${f.size}-${f.lastModified}`,
-        url: URL.createObjectURL(f),
-      }));
-    setPhotos((ps) => [...ps, ...next].slice(0, 6));
-  };
-
   const send = () => {
     // A short reference people can quote when they follow it up.
     const ref = reference(`${title}|${v.story}|${v.seen}|${photos.length}`);
@@ -232,8 +224,7 @@ export function SmartReport({
   };
 
   const reset = () => {
-    photos.forEach((p) => URL.revokeObjectURL(p.url));
-    setPhotos([]);
+    pics.clear();
     setV({ ...EMPTY, anonymous: mode === "public" });
     setCoords(null);
     setStep(0);
@@ -259,35 +250,19 @@ export function SmartReport({
         <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
           {mode === "public" ? (
             <>
-              <Link
-                href="/register"
-                className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-5 text-[0.8125rem] font-semibold text-white hover:bg-primary-hover"
-              >
+              <ButtonLink href="/register">
                 Create an account to follow it
-              </Link>
-              <button
-                type="button"
-                onClick={reset}
-                className="inline-flex h-10 items-center justify-center rounded-full px-5 text-[0.8125rem] font-semibold text-foreground/70 hover:bg-(--hover)"
-              >
+              </ButtonLink>
+              <Button variant="ghost" onClick={reset}>
                 Send another report
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <Link
-                href="/profile/reports"
-                className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-5 text-[0.8125rem] font-semibold text-white hover:bg-primary-hover"
-              >
-                See my reports
-              </Link>
-              <button
-                type="button"
-                onClick={reset}
-                className="inline-flex h-10 items-center justify-center rounded-full px-5 text-[0.8125rem] font-semibold text-foreground/70 hover:bg-(--hover)"
-              >
+              <ButtonLink href="/profile/reports">See my reports</ButtonLink>
+              <Button variant="ghost" onClick={reset}>
                 Send another
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -349,21 +324,7 @@ export function SmartReport({
                     )}
                   >
                     {state === "done" && (
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={3.5}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="size-2.5"
-                      >
-                        <path
-                          className="ftm-tick-draw"
-                          pathLength={1}
-                          d="m5 12.5 4.5 4.5L19 7.5"
-                        />
-                      </svg>
+                      <CheckIcon draw strokeWidth={3.5} className="size-2.5" />
                     )}
                     {state === "current" && (
                       <span className="ftm-head size-1.5 rounded-full bg-primary" />
@@ -556,7 +517,7 @@ export function SmartReport({
                 </div>
                 <button
                   type="button"
-                  onClick={() => picker.current?.click()}
+                  onClick={pics.open}
                   onDragOver={(e) => {
                     e.preventDefault();
                     setDropping(true);
@@ -565,9 +526,9 @@ export function SmartReport({
                   onDrop={(e) => {
                     e.preventDefault();
                     setDropping(false);
-                    addPhotos(e.dataTransfer.files);
+                    pics.add(e.dataTransfer.files);
                   }}
-                  disabled={photos.length >= 6}
+                  disabled={pics.full}
                   className={cn(
                     "flex h-10 w-full items-center justify-center gap-2 rounded-md border-[1.5px] border-dashed text-[0.8125rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                     dropping
@@ -576,7 +537,7 @@ export function SmartReport({
                   )}
                 >
                   <PhotoIcon className="size-4" />
-                  {photos.length >= 6 ? (
+                  {pics.full ? (
                     "6 photos added"
                   ) : (
                     <span className="font-semibold whitespace-nowrap text-foreground">
@@ -589,53 +550,17 @@ export function SmartReport({
             {photos.length > 0 && (
               <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {photos.map((p) => (
-                  <li
-                    key={p.id}
-                    className="relative aspect-square overflow-hidden rounded-md bg-(--subtle)"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
-                    <img
+                  <li key={p.id}>
+                    <PhotoThumb
                       src={p.url}
-                      alt=""
-                      className="size-full object-cover"
+                      onRemove={() => pics.remove(p.id)}
+                      className="aspect-square"
                     />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        URL.revokeObjectURL(p.url);
-                        setPhotos((ps) => ps.filter((x) => x.id !== p.id));
-                      }}
-                      aria-label="Remove photo"
-                      className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-black/60 text-white"
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2.4}
-                        strokeLinecap="round"
-                        aria-hidden
-                        className="size-2.5"
-                      >
-                        <path d="M7 7l10 10M17 7 7 17" />
-                      </svg>
-                    </button>
                   </li>
                 ))}
               </ul>
             )}
-            <input
-              ref={picker}
-              type="file"
-              accept="image/*"
-              multiple
-              className="sr-only"
-              tabIndex={-1}
-              onChange={(e) => {
-                addPhotos(e.target.files);
-                e.target.value = "";
-              }}
-            />
+            <input {...pics.inputProps} />
           </Step>
         )}
 
@@ -788,20 +713,7 @@ export function SmartReport({
                                 : "border-foreground/25",
                             )}
                           >
-                            {on && (
-                              <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth={3}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden
-                                className="size-3"
-                              >
-                                <path d="m5 12.5 4.5 4.5L19 7.5" />
-                              </svg>
-                            )}
+                            {on && <CheckIcon className="size-3" />}
                           </span>
                         </button>
                       </li>
@@ -823,34 +735,26 @@ export function SmartReport({
         {/* Back · Next (or Send) */}
         <div className="flex items-center justify-between gap-2 border-t border-(--line) px-5 py-3">
           {step > 0 ? (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => go(step - 1)}
-              className="inline-flex h-10 items-center gap-1 rounded-full px-4 text-[0.8125rem] font-semibold text-foreground/70 hover:bg-(--hover)"
+              className="gap-1 px-4"
             >
               <ChevronRightIcon className="size-4 rotate-180" />
               Back
-            </button>
+            </Button>
           ) : (
             <span />
           )}
           {step < STEPS.length - 1 ? (
-            <button
-              type="button"
-              onClick={() => go(step + 1)}
-              className="inline-flex h-10 items-center gap-1 rounded-full bg-primary pr-4 pl-5 text-[0.8125rem] font-semibold text-white hover:bg-primary-hover"
-            >
+            <Button onClick={() => go(step + 1)} className="gap-1 pr-4">
               {step === STEPS.length - 2 ? "Review" : "Next"}
               <ChevronRightIcon className="size-4" />
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              onClick={send}
-              className="inline-flex h-10 items-center rounded-full bg-primary px-6 text-[0.8125rem] font-semibold text-white hover:bg-primary-hover"
-            >
+            <Button onClick={send} className="px-6">
               Send report
-            </button>
+            </Button>
           )}
         </div>
       </section>
@@ -895,20 +799,7 @@ function Check({ on, children }: { on: boolean; children: React.ReactNode }) {
           on ? "bg-emerald-500 text-white" : "bg-(--field-line)",
         )}
       >
-        {on && (
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={3.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-            className="size-2"
-          >
-            <path d="m5 12.5 4.5 4.5L19 7.5" />
-          </svg>
-        )}
+        {on && <CheckIcon strokeWidth={3.5} className="size-2" />}
       </span>
       {children}
     </span>

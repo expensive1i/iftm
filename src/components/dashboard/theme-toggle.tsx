@@ -1,12 +1,8 @@
 "use client";
 
-import {
-  useEffect,
-  useId,
-  useSyncExternalStore,
-  type MouseEvent,
-} from "react";
+import { useEffect, useId, useSyncExternalStore, type MouseEvent } from "react";
 
+import { Toggle } from "@/components/dashboard/kit/toggle";
 import { cn } from "@/lib/utils";
 
 /*
@@ -143,20 +139,7 @@ export function ThemeRow() {
       >
         <SunMoon dark={dark} className="size-5 shrink-0 text-foreground/60" />
         <span className="flex-1">Dark mode</span>
-        <span
-          aria-hidden
-          className={cn(
-            "relative h-6 w-10 shrink-0 rounded-full transition-colors duration-300",
-            dark ? "bg-primary" : "bg-(--field-line)",
-          )}
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              dark && "translate-x-4",
-            )}
-          />
-        </span>
+        <Toggle on={dark} />
       </button>
     </li>
   );

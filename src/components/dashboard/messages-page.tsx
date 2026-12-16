@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
+import { CountBadge } from "@/components/dashboard/kit/count-badge";
 import { SearchBox } from "@/components/dashboard/ui";
 import {
   CampaignsIcon,
@@ -139,11 +140,7 @@ export function MessagesPage() {
                           {last.from === "me" && "You: "}
                           {last.text}
                         </span>
-                        {c.unread > 0 && (
-                          <span className="ml-auto grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[0.625rem] font-bold text-white">
-                            {c.unread}
-                          </span>
-                        )}
+                        <CountBadge count={c.unread} className="ml-auto" />
                       </span>
                     </span>
                   </button>

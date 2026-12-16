@@ -6,9 +6,11 @@ import { createPortal } from "react-dom";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
 import { CommentBox } from "@/components/dashboard/comment-box";
+import { useModal } from "@/components/dashboard/kit/use-modal";
 import {
   CampaignsIcon,
   ChevronRightIcon,
+  CloseIcon,
   CommentIcon,
   HeartIcon,
   ShareIcon,
@@ -193,23 +195,18 @@ function Viewer({
     }
   };
 
+  // The page behind stops scrolling; Esc closes.
+  useModal(true, onClose);
+  // ← → move between photos (not while typing a comment).
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      // While typing a comment, the arrow keys move the cursor instead.
       if ((e.target as HTMLElement).closest("input, textarea")) return;
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
     };
     window.addEventListener("keydown", key);
-    // Keep the page behind from scrolling while the viewer is open.
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", key);
-      document.body.style.overflow = overflow;
-    };
-  }, [go, onClose]);
+    return () => window.removeEventListener("keydown", key);
+  }, [go]);
 
   // Keep the current thumbnail in view.
   useEffect(() => {
@@ -273,17 +270,7 @@ function Viewer({
             aria-label="Close"
             className="grid size-10 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              aria-hidden
-              className="size-5"
-            >
-              <path d="M7 7l10 10M17 7 7 17" />
-            </svg>
+            <CloseIcon className="size-5" />
           </button>
         </div>
 
@@ -300,7 +287,7 @@ function Viewer({
             onPointerUp={onUp}
             onPointerCancel={onUp}
             className={cn(
-              "flex h-full touch-none select-none will-change-transform",
+              "flex h-full touch-none will-change-transform select-none",
               !held &&
                 "transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
               zoom
@@ -380,9 +367,11 @@ function Viewer({
             </>
           )}
           {!zoom && (
-            <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full whitespace-nowrap bg-black/40 px-3 py-1 text-[0.6875rem] text-white/60">
+            <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/40 px-3 py-1 text-[0.6875rem] whitespace-nowrap text-white/60">
               <span className="md:hidden">
-                {total > 1 ? "Swipe to move · double-tap to zoom" : "Double-tap to zoom"}
+                {total > 1
+                  ? "Swipe to move · double-tap to zoom"
+                  : "Double-tap to zoom"}
               </span>
               <span className="hidden md:inline">Double-click to zoom</span>
             </p>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { ChevronDownIcon, SearchIcon } from "@/components/icons";
+import { CloseIcon, ChevronDownIcon, SearchIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /*
@@ -113,17 +113,7 @@ export function FilterPill({
             aria-label={`Clear ${label}`}
             className="ml-0.5 grid h-full place-items-center rounded-full pr-2.5 pl-1 text-primary/70 hover:text-primary"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.4}
-              strokeLinecap="round"
-              aria-hidden
-              className="size-3.5"
-            >
-              <path d="M7 7l10 10M17 7 7 17" />
-            </svg>
+            <CloseIcon className="size-3.5" strokeWidth={2.4} />
           </button>
         </span>
       ) : (

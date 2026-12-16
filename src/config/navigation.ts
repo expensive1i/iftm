@@ -49,14 +49,14 @@ export const mainNav: MainNavItem[] = [
       },
       {
         title: "Create a campaign",
-        href: "/campaigns/create",
+        href: "/campaigns/new",
         description: "Start tracking a project in your own community.",
       },
     ],
     feature: {
       image: "/images/about-4.jpg",
       title: "Every campaign starts with one question: where did the money go?",
-      href: "/campaigns/create",
+      href: "/campaigns/new",
       cta: "Start a campaign",
     },
   },

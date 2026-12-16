@@ -6,6 +6,8 @@ import { useState, type ReactNode } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
 import { EditProfile } from "@/components/dashboard/edit-profile";
+import { Button } from "@/components/dashboard/kit/button";
+import { CountBadge } from "@/components/dashboard/kit/count-badge";
 import { PostCard } from "@/components/dashboard/post-card";
 import { ThemeRow } from "@/components/dashboard/theme-toggle";
 import { Empty, PageGrid, Tabs } from "@/components/dashboard/ui";
@@ -27,7 +29,6 @@ import {
 import { unreadMessages, unreadNotifications } from "@/lib/dashboard/inbox";
 import { useMe } from "@/lib/dashboard/me-store";
 import { posts, profile } from "@/lib/dashboard/sample";
-import { cn } from "@/lib/utils";
 
 /*
  * Your profile.
@@ -59,17 +60,15 @@ export function Profile() {
   ] as const;
 
   const editButton = (className?: string) => (
-    <button
-      type="button"
+    <Button
+      variant="outline"
+      size="md"
       onClick={() => setEditing(true)}
-      className={cn(
-        "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-(--field-line) bg-(--card) px-4 text-[0.8125rem] font-semibold text-foreground transition-colors hover:bg-(--hover)",
-        className,
-      )}
+      className={className}
     >
       <EditIcon className="size-4" />
       Edit profile
-    </button>
+    </Button>
   );
 
   const link = website.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -356,11 +355,7 @@ function Row({
         <Glyph className="size-5 shrink-0 text-foreground/60" />
         <span className="flex-1">{label}</span>
         {note && <span className="text-[0.8125rem] text-muted">{note}</span>}
-        {count > 0 && (
-          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[0.6875rem] font-bold text-white">
-            {count}
-          </span>
-        )}
+        <CountBadge count={count} />
         <ChevronRightIcon className="size-4 text-foreground/35" />
       </Link>
     </li>

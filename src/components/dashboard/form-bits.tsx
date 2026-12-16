@@ -1,9 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-import { ChevronDownIcon, PhotoIcon, SearchIcon } from "@/components/icons";
+import { Button, ButtonLink } from "@/components/dashboard/kit/button";
+import { Toggle } from "@/components/dashboard/kit/toggle";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  PhotoIcon,
+  SearchIcon,
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 /*
@@ -187,19 +193,7 @@ export function Switch({
           <span className="mt-0.5 block text-xs text-muted">{description}</span>
         )}
       </span>
-      <span
-        className={cn(
-          "relative h-6 w-11 shrink-0 rounded-full transition-colors",
-          checked ? "bg-primary" : "bg-foreground/20",
-        )}
-      >
-        <span
-          className={cn(
-            "absolute top-0.5 left-0.5 size-5 rounded-full bg-[#fff] shadow-sm transition-transform",
-            checked && "translate-x-5",
-          )}
-        />
-      </span>
+      <Toggle on={checked} />
     </button>
   );
 }
@@ -541,7 +535,7 @@ export function Choice({
                   <span className="truncate">{o}</span>
                   {o === value && (
                     <span className="text-primary">
-                      <CheckIcon />
+                      <CheckIcon className="size-3.5" />
                     </span>
                   )}
                 </li>
@@ -569,36 +563,13 @@ export function FormActions({
 }) {
   return (
     <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
-      <Link
-        href={cancelHref}
-        className="inline-flex h-10 items-center justify-center rounded-full px-5 text-[0.8125rem] font-semibold text-foreground/70 hover:bg-(--hover)"
-      >
+      <ButtonLink href={cancelHref} variant="ghost">
         Cancel
-      </Link>
-      <button
-        type="submit"
-        className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-6 text-[0.8125rem] font-semibold text-white transition-colors hover:bg-primary-hover"
-      >
+      </ButtonLink>
+      <Button type="submit" className="px-6">
         {submit}
-      </button>
+      </Button>
     </div>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className="size-3.5"
-    >
-      <path d="m5 12.5 4.5 4.5L19 7.5" />
-    </svg>
   );
 }
 

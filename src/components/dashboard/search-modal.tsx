@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Avatar } from "@/components/dashboard/avatar";
+import { useModal } from "@/components/dashboard/kit/use-modal";
 import { ChevronRightIcon, SearchIcon } from "@/components/icons";
 import { allGroups, campaigns } from "@/lib/dashboard/campaigns";
 import { setPendingSearch } from "@/lib/dashboard/search";
@@ -100,15 +101,12 @@ export function SearchModal({
   }, [q]);
 
   // While open: no page scrolling behind, and the box is focused.
+  // The page behind stops scrolling (Esc is handled with the arrow keys).
+  useModal(open);
   useEffect(() => {
     if (!open) return;
-    const before = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const t = window.setTimeout(() => input.current?.focus(), 30);
-    return () => {
-      document.body.style.overflow = before;
-      window.clearTimeout(t);
-    };
+    return () => window.clearTimeout(t);
   }, [open]);
 
   if (!open) return null;

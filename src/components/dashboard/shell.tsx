@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
+import { CountBadge } from "@/components/dashboard/kit/count-badge";
 import {
   CampaignsIcon,
   ChevronRightIcon,
@@ -576,10 +577,12 @@ function HeaderItem({
       {/* The count sits on the icon's top-right corner, touching it. */}
       <span className="relative">
         <Glyph active={on} className="size-[1.125rem]" />
-        {count > 0 && !on && (
-          <span className="absolute -top-[5px] -right-[7px] grid h-[15px] min-w-[15px] place-items-center rounded-full bg-primary px-[3px] text-[0.5625rem] leading-none font-bold text-white ring-2 ring-(--chrome)">
-            {count}
-          </span>
+        {!on && (
+          <CountBadge
+            count={count}
+            size="sm"
+            className="absolute -top-[5px] -right-[7px] ring-2 ring-(--chrome)"
+          />
         )}
       </span>
     </Link>

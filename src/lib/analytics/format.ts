@@ -26,15 +26,6 @@ export function count(value: number) {
   }).format(value);
 }
 
-/** "Nov 2026" */
-export function monthYear(iso: string) {
-  return new Date(iso).toLocaleDateString("en-GB", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
 /** "3 Dec 2024" */
 export function day(iso: string) {
   return new Date(iso).toLocaleDateString("en-GB", {

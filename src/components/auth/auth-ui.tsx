@@ -84,7 +84,6 @@ export function NotConnected({
   );
 }
 
-/** A thin line with a word in the middle. */
 export function Divider({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-4 text-xs text-muted">

@@ -8,7 +8,7 @@ import { type CountryAnalytics, getCountryAnalytics, getOverview, type Overview 
 export const metadata: Metadata = {
   title: "Analytics",
   description:
-    "Live figures from citizen campaigns on iFollowTheMoney: campaigns, budgets and spending tracked in 54 African countries.",
+    "Live figures from citizen campaigns on iFollowTheMoney: campaigns, budgets and spending tracked in 12 African countries.",
 };
 
 /*

@@ -1,11 +1,27 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
-import dynamic from "next/dynamic";
-
+import { Button } from "@/components/dashboard/kit/button";
+import { PhotoThumb } from "@/components/dashboard/kit/photo-thumb";
+import { Sheet } from "@/components/dashboard/kit/sheet";
+import { usePhotoPicks } from "@/components/dashboard/kit/use-photo-picks";
 import { plainText } from "@/components/dashboard/post-text";
+import {
+  CampaignsIcon,
+  CheckCircleIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  NearMeIcon,
+  PhotoIcon,
+  ProfileIcon,
+  ShareIcon,
+  type IconComponent,
+} from "@/components/icons";
+import { useMe } from "@/lib/dashboard/me-store";
+import { cn } from "@/lib/utils";
 
 // The editor runs in the browser only (it can't be pre-rendered).
 const RichEditor = dynamic(
@@ -15,28 +31,14 @@ const RichEditor = dynamic(
     loading: () => <div className="min-h-44 flex-1 sm:min-h-64" />,
   },
 );
-import {
-  CampaignsIcon,
-  CheckCircleIcon,
-  ChevronDownIcon,
-  NearMeIcon,
-  ProfileIcon,
-  PhotoIcon,
-  ShareIcon,
-  type IconComponent,
-} from "@/components/icons";
-import { useMe } from "@/lib/dashboard/me-store";
-import { cn } from "@/lib/utils";
 
 /*
- * "Create post". On phones a bottom sheet (like Facebook's): a grab handle;
- * Cancel, the title and Post; you with a "Public" chip; a big message box;
- * and "Add to your post" rows. On wider screens a centred modal (like
- * LinkedIn's): you with the chip and a close button; the big box (a small
- * editor with bold, italic, underline, lists and quotes); small
- * photo / location / campaign buttons; and a footer with Post. The page
- * behind dims and stops scrolling. Tap outside, Cancel, ✕ or Esc to close;
- * the text is kept.
+ * "Create post", in the shared Sheet: on phones a bottom sheet (like
+ * Facebook's) with Cancel, the title and Post; you with a "Post to anyone"
+ * chip; a big message box; and "Add to your post" rows. On wider screens a
+ * centred window (like LinkedIn's): you with the chip and a ✕; the editor
+ * (bold, italic, underline, lists, quotes); labelled photo / location /
+ * campaign buttons; and a footer with Post. Closing keeps the text.
  */
 export function PostSheet({
   open,
@@ -55,253 +57,123 @@ export function PostSheet({
 }) {
   // You, as you've set yourself up in Edit profile.
   const me = useMe().person;
-  const picker = useRef<HTMLInputElement>(null);
-  // Photos picked for this post, shown as previews (local URLs).
-  const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
-
-  const addPhotos = (files: FileList | null) => {
-    if (!files) return;
-    const next = Array.from(files)
-      .filter((f) => f.type.startsWith("image/"))
-      .map((f) => ({
-        id: `${f.name}-${f.size}-${f.lastModified}`,
-        url: URL.createObjectURL(f),
-      }));
-    setPhotos((ps) => [...ps, ...next].slice(0, 6));
-  };
-  const removePhoto = (id: string) =>
-    setPhotos((ps) => {
-      const gone = ps.find((x) => x.id === id);
-      if (gone) URL.revokeObjectURL(gone.url);
-      return ps.filter((x) => x.id !== id);
-    });
-  const pickPhotos = () => picker.current?.click();
-
-  // While open: no page scrolling behind, and Esc closes.
-  useEffect(() => {
-    if (!open) return;
-    const before = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = before;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, onClose]);
+  const pics = usePhotoPicks(6);
+  const { photos } = pics;
 
   const post = () => {
-    // The photos stay in use by the new post, so they aren't revoked here.
     onPost?.(
       draft,
       photos.map((x) => x.url),
     );
     setDraft("");
-    setPhotos([]);
+    // The photos stay in use by the new post, so their URLs aren't freed.
+    pics.clear(false);
     onClose();
   };
   const canPost = !!plainText(draft) || photos.length > 0;
 
   return (
-    <div
-      aria-hidden={!open}
-      // Closed, the window is still in place (so it can animate) but it must
-      // never catch clicks or focus: inert switches it off completely.
-      inert={!open}
-      className={cn("fixed inset-0 z-[60]", !open && "pointer-events-none")}
+    <Sheet
+      open={open}
+      onClose={onClose}
+      label="Create post"
+      className="h-[94dvh] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:h-auto sm:max-h-[85vh] sm:w-[38rem] sm:pb-0"
     >
-      {/* Dimmed page behind */}
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label="Close"
-        onClick={onClose}
+      {/* Phones: Cancel · Create post · Post */}
+      <header className="flex items-center justify-between px-4 pt-2 pb-3 sm:hidden">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-[7px] px-1 py-1.5 text-sm text-foreground/70"
+        >
+          Cancel
+        </button>
+        <h2 className="text-[0.9375rem] font-semibold text-foreground">
+          Create post
+        </h2>
+        <PostButton disabled={!canPost} onClick={post} />
+      </header>
+
+      {/* You, with the audience chip; on wider screens a ✕ too */}
+      <div className="flex items-center gap-3 border-t border-(--line) px-4 pt-3 sm:border-t-0 sm:px-6 sm:pt-5">
+        <Avatar person={me} size="lg" />
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+          <Name
+            person={me}
+            className="text-[0.9375rem] font-semibold text-foreground"
+          />
+          <AudiencePicker />
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="hidden size-9 shrink-0 place-items-center self-start rounded-full text-foreground/60 hover:bg-(--hover) hover:text-foreground sm:grid"
+        >
+          <CloseIcon className="size-5" strokeWidth={1.8} />
+        </button>
+      </div>
+
+      <RichEditor
+        value={draft}
+        onChange={setDraft}
+        focus={open}
+        placeholder="Share what you found out about public money…"
         className={cn(
-          "absolute inset-0 bg-black/35 backdrop-blur-[6px] transition-opacity duration-300",
-          open ? "opacity-100" : "opacity-0",
+          "text-base/7 text-foreground sm:text-lg/8",
+          photos.length ? "min-h-24 sm:min-h-32" : "min-h-44 sm:min-h-64",
         )}
       />
 
-      <div className="pointer-events-none absolute inset-0 flex items-end sm:items-center sm:justify-center sm:p-6">
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-label="Create post"
+      {/* Picked photos, with a ✕ on each */}
+      {photos.length > 0 && (
+        <div
           className={cn(
-            "flex h-[94dvh] w-full flex-col rounded-t-[18px] bg-(--card) pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-[transform,opacity,visibility,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            "sm:h-auto sm:max-h-[85vh] sm:w-[38rem] sm:rounded-[12px] sm:pb-0 sm:shadow-[0_24px_64px_rgb(0_0_0/0.25)]",
-            open
-              ? "pointer-events-auto visible translate-y-0 shadow-[0_-12px_40px_rgb(0_0_0/0.2)] sm:scale-100 sm:opacity-100"
-              : // Closed: off screen, then fully hidden once the slide ends,
-                // so no edge or shadow peeks out under the tab bar.
-                "invisible translate-y-full shadow-none sm:translate-y-0 sm:scale-95 sm:opacity-0",
+            "grid gap-2 px-4 pb-3 sm:px-6",
+            photos.length === 1 ? "grid-cols-1" : "grid-cols-3",
           )}
         >
-          {/* Phones: grab handle, then Cancel · Create post · Post */}
-          <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-foreground/15 sm:hidden" />
-          <header className="flex items-center justify-between px-4 pt-2 pb-3 sm:hidden">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-[7px] px-1 py-1.5 text-sm text-foreground/70"
-            >
-              Cancel
-            </button>
-            <h2 className="text-[0.9375rem] font-semibold text-foreground">
-              Create post
-            </h2>
-            <PostButton disabled={!canPost} onClick={post} />
-          </header>
-
-          {/* You, with the audience chip; on wider screens a ✕ too */}
-          <div className="flex items-center gap-3 border-t border-(--line) px-4 pt-3 sm:border-t-0 sm:px-6 sm:pt-5">
-            <Avatar person={me} size="lg" />
-            <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-              <Name
-                person={me}
-                className="text-[0.9375rem] font-semibold text-foreground"
-              />
-              <AudiencePicker />
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="hidden size-9 shrink-0 place-items-center self-start rounded-full text-foreground/60 hover:bg-(--hover) hover:text-foreground sm:grid"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden
-                className="size-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              >
-                <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" />
-              </svg>
-            </button>
-          </div>
-
-          <RichEditor
-            value={draft}
-            onChange={setDraft}
-            focus={open}
-            placeholder="Share what you found out about public money…"
-            className={cn(
-              "text-base/7 text-foreground sm:text-lg/8",
-              photos.length ? "min-h-24 sm:min-h-32" : "min-h-44 sm:min-h-64",
-            )}
-          />
-
-          {/* Picked photos, with a ✕ on each */}
-          {photos.length > 0 && (
-            <div
+          {photos.map((ph) => (
+            <PhotoThumb
+              key={ph.id}
+              src={ph.url}
+              onRemove={() => pics.remove(ph.id)}
               className={cn(
-                "grid gap-2 px-4 pb-3 sm:px-6",
-                photos.length === 1 ? "grid-cols-1" : "grid-cols-3",
+                "rounded-[7px]",
+                photos.length === 1 ? "aspect-[16/9]" : "aspect-square",
               )}
-            >
-              {photos.map((ph) => (
-                <div
-                  key={ph.id}
-                  className={cn(
-                    "relative overflow-hidden rounded-[7px] bg-(--subtle)",
-                    photos.length === 1 ? "aspect-[16/9]" : "aspect-square",
-                  )}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of a picked file */}
-                  <img src={ph.url} alt="" className="size-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => removePhoto(ph.id)}
-                    aria-label="Remove photo"
-                    className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-black/60 text-white hover:bg-black/75"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden
-                      className="size-4"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    >
-                      <path d="m7 7 10 10M17 7 7 17" />
-                    </svg>
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-          <input
-            ref={picker}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              addPhotos(e.target.files);
-              e.target.value = "";
-            }}
-          />
+            />
+          ))}
+        </div>
+      )}
+      <input {...pics.inputProps} />
 
-          {/* Phones: "Add to your post" rows */}
-          <div className="mx-4 mt-2 rounded-[10px] border border-(--line) sm:hidden">
-            <p className="px-3.5 pt-2.5 text-xs font-semibold text-muted">
-              Add to your post
-            </p>
-            <ul className="px-1 pb-1">
-              <SheetRow
-                icon={PhotoIcon}
-                label="Photo"
-                tint="text-foreground/60"
-                onClick={pickPhotos}
-              />
-              <SheetRow
-                icon={NearMeIcon}
-                label="Location"
-                tint="text-foreground/60"
-              />
-              <SheetRow
-                icon={CampaignsIcon}
-                label="Tag a campaign"
-                tint="text-foreground/60"
-              />
-            </ul>
-          </div>
-
-          {/* Wider screens: "Add to your post" on its own row, with clear
-              labelled buttons; then a footer with Post */}
-          <div className="hidden flex-wrap items-center gap-2 border-t border-(--line) px-6 py-3 sm:flex">
-            <span className="mr-1 text-xs font-medium text-muted">
-              Add to your post
-            </span>
-            <ToolButton
-              icon={PhotoIcon}
-              label="Photo"
-              tint="text-foreground/60"
-              onClick={pickPhotos}
-            />
-            <ToolButton
-              icon={NearMeIcon}
-              label="Location"
-              tint="text-foreground/60"
-            />
-            <ToolButton
-              icon={CampaignsIcon}
-              label="Campaign"
-              tint="text-foreground/60"
-            />
-          </div>
-          <footer className="hidden items-center justify-end border-t border-(--line) px-6 py-3 sm:flex">
-            <PostButton disabled={!canPost} onClick={post} />
-          </footer>
-        </section>
+      {/* Phones: "Add to your post" rows */}
+      <div className="mx-4 mt-2 rounded-[10px] border border-(--line) sm:hidden">
+        <p className="px-3.5 pt-2.5 text-xs font-semibold text-muted">
+          Add to your post
+        </p>
+        <ul className="px-1 pb-1">
+          <SheetRow icon={PhotoIcon} label="Photo" onClick={pics.open} />
+          <SheetRow icon={NearMeIcon} label="Location" />
+          <SheetRow icon={CampaignsIcon} label="Tag a campaign" />
+        </ul>
       </div>
-    </div>
+
+      {/* Wider screens: "Add to your post" on its own row, with clear
+          labelled buttons; then a footer with Post */}
+      <div className="hidden flex-wrap items-center gap-2 border-t border-(--line) px-6 py-3 sm:flex">
+        <span className="mr-1 text-xs font-medium text-muted">
+          Add to your post
+        </span>
+        <ToolButton icon={PhotoIcon} label="Photo" onClick={pics.open} />
+        <ToolButton icon={NearMeIcon} label="Location" />
+        <ToolButton icon={CampaignsIcon} label="Campaign" />
+      </div>
+      <footer className="hidden items-center justify-end border-t border-(--line) px-6 py-3 sm:flex">
+        <PostButton disabled={!canPost} onClick={post} />
+      </footer>
+    </Sheet>
   );
 }
 
@@ -313,50 +185,42 @@ function PostButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary pr-3 pl-4 text-[0.8125rem] font-semibold text-white transition-colors hover:bg-primary-hover disabled:bg-primary/35"
-    >
+    <Button size="md" disabled={disabled} onClick={onClick} className="pr-3">
       Post
       <ShareIcon className="size-3.5" />
-    </button>
+    </Button>
   );
 }
 
 function ToolButton({
   icon: Glyph,
   label,
-  tint,
   onClick,
 }: {
   icon: IconComponent;
   label: string;
-  tint: string;
   onClick?: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
+      size="md"
       onClick={onClick}
-      className="inline-flex h-9 items-center gap-2 rounded-full border border-(--field-line) px-3.5 text-[0.8125rem] font-medium text-foreground/80 transition-colors hover:bg-(--hover) hover:text-foreground"
+      className="gap-2 px-3.5 font-medium text-foreground/80"
     >
-      <Glyph className={cn("size-[1.125rem]", tint)} />
+      <Glyph className="size-[1.125rem] text-foreground/60" />
       {label}
-    </button>
+    </Button>
   );
 }
 
 function SheetRow({
   icon: Glyph,
   label,
-  tint,
   onClick,
 }: {
   icon: IconComponent;
   label: string;
-  tint: string;
   onClick?: () => void;
 }) {
   return (
@@ -366,7 +230,7 @@ function SheetRow({
         onClick={onClick}
         className="flex h-11 w-full items-center gap-3 rounded-[7px] px-2.5 text-left text-sm text-foreground hover:bg-(--hover)"
       >
-        <Glyph className={cn("size-[1.125rem]", tint)} />
+        <Glyph className="size-[1.125rem] text-foreground/60" />
         {label}
       </button>
     </li>

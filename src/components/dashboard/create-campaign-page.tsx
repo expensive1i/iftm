@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { CampaignCard } from "@/components/dashboard/campaign-card";
+import { Button, ButtonLink } from "@/components/dashboard/kit/button";
 import {
   Area,
   Choice,
@@ -140,23 +141,17 @@ export function CreateCampaignPage() {
             {preview.state} can start tracking with you.
           </p>
           <div className="mt-6 flex justify-center gap-2">
-            <Link
-              href="/campaigns"
-              className="inline-flex h-10 items-center rounded-full bg-primary px-5 text-[0.8125rem] font-semibold text-white hover:bg-primary-hover"
-            >
-              See campaigns
-            </Link>
-            <button
-              type="button"
+            <ButtonLink href="/campaigns">See campaigns</ButtonLink>
+            <Button
+              variant="ghost"
               onClick={() => {
                 setV(EMPTY);
                 setPhoto(null);
                 setDone(false);
               }}
-              className="inline-flex h-10 items-center rounded-full px-5 text-[0.8125rem] font-semibold text-foreground/70 hover:bg-(--hover)"
             >
               Start another
-            </button>
+            </Button>
           </div>
         </Panel>
       </PageGrid>

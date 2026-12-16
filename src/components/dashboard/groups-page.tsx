@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { ButtonLink } from "@/components/dashboard/kit/button";
 import { useState } from "react";
 
 import { Empty, PageGrid, PageIntro, Toolbar } from "@/components/dashboard/ui";
@@ -45,13 +45,10 @@ export function GroupsPage() {
         title="Groups"
         description="Track projects together with people in your state or field."
         action={
-          <Link
-            href="/groups/new"
-            className="flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-[0.8125rem] font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover sm:inline-flex sm:h-9 sm:w-auto"
-          >
+          <ButtonLink href="/groups/new" block className="sm:h-9 sm:w-auto">
             <PlusIcon className="size-4" />
             Create group
-          </Link>
+          </ButtonLink>
         }
       />
 

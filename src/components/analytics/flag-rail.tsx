@@ -54,7 +54,9 @@ export function FlagRail({
     <div>
       <div className="flex items-end justify-between gap-4">
         <p className="text-sm text-muted">
-          <span className="font-semibold text-foreground">54 countries.</span>{" "}
+          <span className="font-semibold text-foreground">
+            {countries.length} countries.
+          </span>{" "}
           Tap a flag to see its figures.
         </p>
         <div className="flex shrink-0 gap-2">

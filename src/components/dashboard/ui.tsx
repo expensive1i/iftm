@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
+import { CountBadge } from "@/components/dashboard/kit/count-badge";
 import { FilterIcon, SearchIcon } from "@/components/icons";
 import type { CampaignStatus } from "@/lib/dashboard/campaigns";
 import { cn } from "@/lib/utils";
@@ -94,24 +95,6 @@ export function PageIntro({
       {/* Phones: the action (e.g. Create new campaign) spans the width. */}
       {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
     </div>
-  );
-}
-
-/** A count for a PageIntro summary: the number bold, then the words. */
-export function Stat({
-  n,
-  label,
-  dot,
-}: {
-  n: number;
-  label: string;
-  dot?: string;
-}) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {dot && <span className={cn("size-1.5 rounded-full", dot)} />}
-      <span className="font-semibold text-foreground">{n}</span> {label}
-    </span>
   );
 }
 
@@ -218,11 +201,11 @@ export function SearchBox({
           )}
         >
           <FilterIcon className="size-4" />
-          {filterCount > 0 && (
-            <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.5625rem] font-bold text-white ring-2 ring-(--card)">
-              {filterCount}
-            </span>
-          )}
+          <CountBadge
+            count={filterCount}
+            size="sm"
+            className="absolute -top-1 -right-1 ring-2 ring-(--card)"
+          />
         </button>
       )}
     </label>
@@ -296,60 +279,6 @@ export function Empty({
       <p className="font-semibold text-foreground">{title}</p>
       {children && <div className="mt-2 text-sm text-muted">{children}</div>}
     </Panel>
-  );
-}
-
-/**
- * A search that starts as a small round button and widens into the search
- * box when clicked (or focused), then shrinks back when you leave it empty.
- */
-export function ExpandingSearch({
-  value,
-  onChange,
-  placeholder,
-  width = "w-72",
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-  width?: string;
-}) {
-  const [focused, setFocused] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const open = focused || value.length > 0;
-
-  return (
-    <div
-      onClick={() => input.current?.focus()}
-      className={cn(
-        "relative h-10 cursor-text overflow-hidden rounded-[7px] border border-(--field-line) bg-(--card) transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-        open
-          ? cn(width, "ring-primary")
-          : "w-9 ring-(--line) hover:ring-foreground/25",
-      )}
-    >
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-foreground/50" />
-      <input
-        ref={input}
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            onChange("");
-            input.current?.blur();
-          }
-        }}
-        aria-label={placeholder}
-        placeholder={open ? placeholder : ""}
-        className={cn(
-          "h-full w-full bg-transparent pr-4 pl-9 text-[0.8125rem] outline-none placeholder:text-muted",
-          !open && "cursor-pointer",
-        )}
-      />
-    </div>
   );
 }
 

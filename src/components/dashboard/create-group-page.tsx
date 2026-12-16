@@ -13,6 +13,7 @@ import {
   Switch,
 } from "@/components/dashboard/form-bits";
 import { GroupCard } from "@/components/dashboard/groups-page";
+import { Button, ButtonLink } from "@/components/dashboard/kit/button";
 import { PageGrid, PageIntro, Panel } from "@/components/dashboard/ui";
 import { CheckCircleIcon, ChevronRightIcon } from "@/components/icons";
 import {
@@ -105,23 +106,17 @@ export function CreateGroupPage() {
             tracking together.
           </p>
           <div className="mt-6 flex justify-center gap-2">
-            <Link
-              href="/groups"
-              className="inline-flex h-10 items-center rounded-full bg-primary px-5 text-[0.8125rem] font-semibold text-white hover:bg-primary-hover"
-            >
-              See groups
-            </Link>
-            <button
-              type="button"
+            <ButtonLink href="/groups">See groups</ButtonLink>
+            <Button
+              variant="ghost"
               onClick={() => {
                 setV(EMPTY);
                 setCover(null);
                 setDone(false);
               }}
-              className="inline-flex h-10 items-center rounded-full px-5 text-[0.8125rem] font-semibold text-foreground/70 hover:bg-(--hover)"
             >
               Create another
-            </button>
+            </Button>
           </div>
         </Panel>
       </PageGrid>
