@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type Ref } from "react";
+import { useRef, useState, type Ref } from "react";
 
 import { Avatar } from "@/components/dashboard/avatar";
 import { SendIcon } from "@/components/icons";
@@ -16,7 +16,8 @@ export function CommentBox({
   className,
   inputRef,
 }: {
-  onSend: (text: string) => void;
+  /** Return a promise of false to keep the words when sending failed. */
+  onSend: (text: string) => void | Promise<boolean>;
   className?: string;
   /** To focus the box from elsewhere (e.g. the Comment button). */
   inputRef?: Ref<HTMLInputElement>;
@@ -24,15 +25,22 @@ export function CommentBox({
   // You, as you've set yourself up in Edit profile.
   const me = useMe().person;
   const [text, setText] = useState("");
-  const ready = text.trim().length > 0;
+  const [busy, setBusy] = useState(false);
+  // Stops a fast second Enter sending it twice.
+  const sending = useRef(false);
+  const ready = text.trim().length > 0 && !busy;
 
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        if (!ready) return;
-        onSend(text.trim());
-        setText("");
+        if (!ready || sending.current) return;
+        sending.current = true;
+        setBusy(true);
+        const sent = await onSend(text.trim());
+        sending.current = false;
+        setBusy(false);
+        if (sent !== false) setText("");
       }}
       className={cn("flex items-center gap-2.5", className)}
     >
@@ -41,6 +49,8 @@ export function CommentBox({
         <input
           ref={inputRef}
           value={text}
+          readOnly={busy}
+          maxLength={5000}
           onChange={(e) => setText(e.target.value)}
           placeholder="Add a comment…"
           aria-label="Add a comment"

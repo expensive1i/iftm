@@ -177,3 +177,43 @@
     animation: none;
   }
 }
+
+/* Status tags (kit/tag.tsx): a soft fill and a readable ink per tone, in
+   light and dark. Used by the admin's tables and anywhere a state shows. */
+:root {
+  --tag-green: #e7f6ec;
+  --tag-green-ink: #12703a;
+  --tag-amber: #fdf3dc;
+  --tag-amber-ink: #8a5a00;
+  --tag-blue: #e6f0fd;
+  --tag-blue-ink: #1d5fbf;
+  --tag-violet: #efeafd;
+  --tag-violet-ink: #5b3fc4;
+  --tag-grey: #f1f1f3;
+  --tag-grey-ink: #55555c;
+  --tag-red: var(--tint);
+  --tag-red-ink: var(--primary);
+}
+:root.dark {
+  --tag-green: rgb(34 197 94 / 0.14);
+  --tag-green-ink: #6ee7a0;
+  --tag-amber: rgb(245 158 11 / 0.14);
+  --tag-amber-ink: #fcd06b;
+  --tag-blue: rgb(59 130 246 / 0.16);
+  --tag-blue-ink: #8ec0ff;
+  --tag-violet: rgb(139 92 246 / 0.16);
+  --tag-violet-ink: #c4b1ff;
+  --tag-grey: rgb(255 255 255 / 0.07);
+  --tag-grey-ink: #c2c2c8;
+  --tag-red: rgb(211 0 15 / 0.18);
+  --tag-red-ink: #ff8a8f;
+}
+
+/* Chart marks (admin charts): the validated categorical blue, stepped for
+   each theme, so charts don't add more red to the page. */
+:root {
+  --chart-1: #257de0;
+}
+:root.dark {
+  --chart-1: #338ced;
+}

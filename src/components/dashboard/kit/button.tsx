@@ -12,12 +12,14 @@ import { cn } from "@/lib/utils";
  *   <Button variant="ghost">Cancel</Button>
  *   <ButtonLink href="/groups/new" variant="primary" block>Create group</ButtonLink>
  */
-export type ButtonVariant = "primary" | "ghost" | "outline";
+export type ButtonVariant = "primary" | "dark" | "ghost" | "outline";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
     "bg-primary text-white hover:bg-primary-hover disabled:bg-primary/35",
+  /** Solid black (white in dark mode): a main action that isn't red. */
+  dark: "bg-foreground text-(--card) hover:bg-foreground/85 disabled:opacity-35",
   ghost: "text-foreground/70 hover:bg-(--hover) hover:text-foreground",
   outline:
     "border border-(--field-line) bg-(--card) text-foreground hover:bg-(--hover)",

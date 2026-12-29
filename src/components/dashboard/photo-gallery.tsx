@@ -6,16 +6,20 @@ import { createPortal } from "react-dom";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
 import { CommentBox } from "@/components/dashboard/comment-box";
+import { CommentList } from "@/components/dashboard/comments";
+import { Linked } from "@/components/dashboard/linked";
 import { useModal } from "@/components/dashboard/kit/use-modal";
 import {
-  CampaignsIcon,
   ChevronRightIcon,
   CloseIcon,
   CommentIcon,
   HeartIcon,
   ShareIcon,
 } from "@/components/icons";
-import type { Post } from "@/lib/dashboard/sample";
+import type { Comments } from "@/hooks/use-comments";
+import type { useReactions } from "@/hooks/use-reactions";
+import { short as fmt } from "@/lib/people/live";
+import type { LivePost } from "@/lib/posts/live";
 import { cn } from "@/lib/utils";
 
 /*
@@ -35,13 +39,12 @@ import { cn } from "@/lib/utils";
  */
 export function PhotoGallery({
   photos,
-  post,
-  ...actions
+  beside,
 }: {
   photos: string[];
   /** The post, shown beside the photo in the viewer. */
-  post?: Post;
-} & Actions) {
+  beside?: GalleryPost;
+}) {
   const [open, setOpen] = useState<number | null>(null);
   const shown = photos.slice(0, 4);
   const more = photos.length - shown.length;
@@ -63,7 +66,10 @@ export function PhotoGallery({
             key={src}
             type="button"
             // "+N" opens at the first photo you haven't seen yet.
-            onClick={() => setOpen(more > 0 && k === 3 ? 4 : k)}
+            onClick={() => {
+              setOpen(more > 0 && k === 3 ? 4 : k);
+              beside?.onOpen();
+            }}
             aria-label={
               more > 0 && k === 3
                 ? `View ${more} more photos`
@@ -101,8 +107,7 @@ export function PhotoGallery({
         <Viewer
           photos={photos}
           start={open}
-          post={post}
-          {...actions}
+          beside={beside}
           onClose={() => setOpen(null)}
         />
       )}
@@ -110,48 +115,36 @@ export function PhotoGallery({
   );
 }
 
-/** What the viewer's Like / Comment / Share work with (from the post card). */
-type Actions = {
-  liked?: boolean;
-  onLike?: () => void;
-  /** The comments, including ones you've added. */
-  comments?: Post["comments"];
-  onComment?: (text: string) => void;
-  onShare?: () => void;
+/** The post beside the photo, and what its buttons do. */
+export type GalleryPost = {
+  post: LivePost;
+  reactions: Pick<ReturnType<typeof useReactions>, "liked" | "likes" | "like">;
+  comments: Comments;
+  /** How many comments there are in all. */
+  commentCount: number;
+  /** Signed in: show the comment box. */
+  canComment: boolean;
+  onShare: () => void;
+  shares: number;
   /** Just copied the link: Share says so for a moment. */
-  copied?: boolean;
+  copied: boolean;
+  /** The viewer opened: time to load the comments. */
+  onOpen: () => void;
 };
-
-const fmt = (n: number) =>
-  n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
 
 /** The full-screen photo viewer. */
 function Viewer({
   photos,
   start,
-  post,
-  liked,
-  onLike,
-  comments = post?.comments ?? [],
-  onComment,
-  onShare,
-  copied,
+  beside,
   onClose,
 }: {
   photos: string[];
   start: number;
-  post?: Post;
+  beside?: GalleryPost;
   onClose: () => void;
-} & Actions) {
+}) {
   const commentInput = useRef<HTMLInputElement>(null);
-  const commentsEnd = useRef<HTMLLIElement>(null);
-  // A new comment scrolls into view.
-  const count = comments.length;
-  const firstCount = useRef(count);
-  useEffect(() => {
-    if (count > firstCount.current)
-      commentsEnd.current?.scrollIntoView({ block: "end", behavior: "smooth" });
-  }, [count]);
   const [i, setI] = useState(start);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   // How far the finger has pulled the strip of photos, and whether it's
@@ -412,106 +405,92 @@ function Viewer({
         )}
       </div>
 
-      {/* The post, beside the photo */}
-      {post && (
-        <aside className="hidden w-[22rem] shrink-0 flex-col bg-(--card) text-foreground md:flex">
-          <div className="flex items-center gap-2.5 border-b border-(--line) p-4">
-            <Avatar person={post.author} size="md" />
-            <div className="min-w-0">
-              <Name
-                person={post.author}
-                className="text-sm font-semibold text-foreground"
-              />
-              <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
-                <span>{post.time}</span>
-                <span aria-hidden>·</span>
-                <span>{post.author.place}</span>
-                {post.campaign && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <span className="inline-flex items-center gap-1 font-medium text-(--ink-accent)">
-                      <CampaignsIcon className="size-3" />
-                      {post.campaign}
-                    </span>
-                  </>
-                )}
-              </p>
-            </div>
-          </div>
-          <div className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto p-4">
-            {post.title && (
-              <h2 className="text-[0.9375rem]/6 font-semibold">{post.title}</h2>
-            )}
-            <p className="mt-1 text-sm/6 text-foreground/75">{post.text}</p>
-            {comments.length === 0 ? (
-              <p className="mt-5 border-t border-(--line) pt-4 text-[0.8125rem] text-muted">
-                No comments yet. Start the conversation.
-              </p>
-            ) : (
-              <ul className="mt-5 space-y-4 border-t border-(--line) pt-4">
-                {comments.map((c, k) => (
-                  <li key={k} className="flex gap-2.5">
-                    <Avatar person={c.who} size="sm" />
-                    <div className="min-w-0">
-                      <p className="text-[0.8125rem]">
-                        <span className="font-semibold">{c.who.name}</span>{" "}
-                        <span className="text-xs text-muted">{c.time}</span>
-                      </p>
-                      <p className="text-[0.8125rem]/5 text-foreground/75">
-                        {c.text}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-                <li ref={commentsEnd} aria-hidden />
-              </ul>
-            )}
-          </div>
-          <div className="flex items-center gap-1 border-t border-(--line) px-2 pt-2">
-            <button
-              type="button"
-              onClick={onLike}
-              aria-pressed={liked}
-              className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium transition-colors hover:bg-(--hover)",
-                liked ? "text-primary" : "text-foreground/70",
-              )}
-            >
-              <HeartIcon active={liked} className="size-[1.125rem]" />
-              {fmt(post.likes + (liked ? 1 : 0))}
-            </button>
-            <button
-              type="button"
-              onClick={() => commentInput.current?.focus()}
-              aria-label={`Comment (${comments.length})`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium text-foreground/70 transition-colors hover:bg-(--hover) hover:text-foreground"
-            >
-              <CommentIcon className="size-[1.125rem]" />
-              {comments.length}
-            </button>
-            <button
-              type="button"
-              onClick={onShare}
-              aria-label="Share"
-              className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium transition-colors hover:bg-(--hover) hover:text-foreground",
-                copied ? "text-foreground" : "text-foreground/70",
-              )}
-            >
-              <ShareIcon className="size-[1.125rem]" />
-              {copied ? "Link copied" : fmt(post.shares)}
-            </button>
-          </div>
-          {onComment && (
-            <CommentBox
-              onSend={onComment}
-              inputRef={commentInput}
-              className="px-3 pt-1.5 pb-3"
-            />
-          )}
-        </aside>
-      )}
+      {beside && <Beside {...beside} commentInput={commentInput} />}
     </div>,
     document.body,
+  );
+}
+
+/** The post beside the photo: who, the words, comments and the buttons. */
+function Beside({
+  post,
+  reactions: { liked, likes, like },
+  comments,
+  commentCount,
+  canComment,
+  onShare,
+  shares,
+  copied,
+  commentInput,
+}: GalleryPost & { commentInput: React.RefObject<HTMLInputElement | null> }) {
+  const button =
+    "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium transition-colors hover:bg-(--hover) hover:text-foreground";
+  return (
+    <aside className="hidden w-[22rem] shrink-0 flex-col bg-(--card) text-foreground md:flex">
+      <div className="flex items-center gap-2.5 border-b border-(--line) p-4">
+        <Avatar person={post.author} size="md" />
+        <div className="min-w-0">
+          <Name
+            person={post.author}
+            className="text-sm font-semibold text-foreground"
+          />
+          <p className="text-xs text-muted">
+            {[post.time, post.place].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto p-4">
+        <p className="text-sm/6 [overflow-wrap:anywhere] whitespace-pre-line text-foreground/75">
+          <Linked tags text={post.text} />
+        </p>
+        <CommentList
+          comments={comments}
+          className="mt-5 border-t border-(--line) pt-4"
+        />
+      </div>
+      <div className="flex items-center gap-1 border-t border-(--line) px-2 pt-2 pb-1.5">
+        <button
+          type="button"
+          onClick={() => void like()}
+          aria-pressed={liked}
+          aria-label={`Like (${likes})`}
+          className={cn(
+            button,
+            liked ? "text-primary hover:text-primary" : "text-foreground/70",
+          )}
+        >
+          <HeartIcon active={liked} className="size-[1.125rem]" />
+          {fmt(likes)}
+        </button>
+        <button
+          type="button"
+          onClick={() => commentInput.current?.focus()}
+          aria-label={`Comment (${commentCount})`}
+          className={cn(button, "text-foreground/70")}
+        >
+          <CommentIcon className="size-[1.125rem]" />
+          {fmt(commentCount)}
+        </button>
+        <button
+          type="button"
+          onClick={onShare}
+          aria-label="Share"
+          className={cn(
+            button,
+            copied ? "text-foreground" : "text-foreground/70",
+          )}
+        >
+          <ShareIcon className="size-[1.125rem]" />
+          {copied ? "Link copied" : fmt(shares)}
+        </button>
+      </div>
+      {canComment && (
+        <CommentBox
+          onSend={comments.send}
+          inputRef={commentInput}
+          className="px-3 pb-3"
+        />
+      )}
+    </aside>
   );
 }

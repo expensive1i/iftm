@@ -1,4 +1,4 @@
-import { groups, me, people, type Person } from "@/lib/dashboard/sample";
+import { groups, people, type Person } from "@/lib/dashboard/sample";
 
 /*
  * Sample content for the campaign, trend, group, organisation and
@@ -78,8 +78,10 @@ export type Campaign = {
   state: string;
   lga: string;
   status: CampaignStatus;
-  category: Category;
-  /** In naira. Omitted when the project has no published budget. */
+  category: string;
+  /** The money's currency; naira when left out. */
+  currency?: string;
+  /** Omitted when the project has no published budget. */
   budget?: number;
   spent?: number;
   cover?: string;
@@ -250,10 +252,6 @@ export const campaigns: Campaign[] = [
   },
 ];
 
-export const myCampaigns = campaigns.filter(
-  (c) => c.author.handle === me.handle,
-);
-
 export const campaignById = (id: string) => campaigns.find((c) => c.id === id);
 
 /** Naira, short: ₦12.4B, ₦48.5M, ₦0. */
@@ -264,171 +262,9 @@ export function naira(n: number) {
   return `₦${n}`;
 }
 
-/* ---------- Trends ---------- */
-
-export type Trend = {
-  tag: string;
-  posts: number;
-  category: Category | "General";
-  state?: string;
-  /** Posts per day over the last week, oldest first, for a sparkline. */
-  week: number[];
-};
-
-export const trends: Trend[] = [
-  {
-    tag: "FollowTheMoney",
-    posts: 1240,
-    category: "General",
-    week: [90, 120, 140, 160, 180, 210, 340],
-  },
-  {
-    tag: "FAACallocations",
-    posts: 860,
-    category: "Politics",
-    state: "Niger",
-    week: [40, 60, 90, 110, 150, 180, 230],
-  },
-  {
-    tag: "TrackSURWASHKaduna",
-    posts: 640,
-    category: "Water, Sanitation & Hygiene",
-    state: "Kaduna",
-    week: [30, 50, 70, 90, 110, 130, 160],
-  },
-  {
-    tag: "DemandAccountabilityNasarawa",
-    posts: 418,
-    category: "Politics",
-    state: "Nasarawa",
-    week: [80, 70, 60, 55, 50, 48, 55],
-  },
-  {
-    tag: "NasarawaMarketProject",
-    posts: 372,
-    category: "Road Construction",
-    state: "Nasarawa",
-    week: [20, 30, 45, 50, 60, 70, 97],
-  },
-  {
-    tag: "WhereAreTheClassrooms",
-    posts: 330,
-    category: "Education",
-    state: "Zamfara",
-    week: [10, 20, 30, 50, 60, 70, 90],
-  },
-  {
-    tag: "BenueDeservesPeace",
-    posts: 296,
-    category: "Petition",
-    state: "Benue",
-    week: [60, 50, 45, 40, 35, 30, 36],
-  },
-  {
-    tag: "PrimaryHealthCentres",
-    posts: 254,
-    category: "Health Care",
-    week: [25, 30, 32, 35, 40, 42, 50],
-  },
-  {
-    tag: "GoodGovernance",
-    posts: 210,
-    category: "Politics",
-    week: [30, 28, 30, 29, 31, 30, 32],
-  },
-  {
-    tag: "ServiceDelivery",
-    posts: 188,
-    category: "General",
-    week: [20, 22, 25, 24, 30, 31, 36],
-  },
-  {
-    tag: "OpenGovernment",
-    posts: 150,
-    category: "Politics",
-    week: [18, 20, 19, 22, 23, 24, 24],
-  },
-  {
-    tag: "CitizenEngagement",
-    posts: 126,
-    category: "General",
-    week: [15, 16, 18, 17, 19, 20, 21],
-  },
-];
-
-/* ---------- Organisations ---------- */
-
-export type Organization = {
-  id: string;
-  name: string;
-  type: string;
-  place: string;
-  about: string;
-  followers: number;
-  campaigns: number;
-  tone: string;
-  verified?: boolean;
-};
-
-export const organizations: Organization[] = [
-  {
-    id: "connected-development",
-    name: "Connected Development",
-    type: "Civil society",
-    place: "Abuja, FCT",
-    about:
-      "Empowering marginalised communities to hold government to account. Home of Follow The Money.",
-    followers: 18_400,
-    campaigns: 64,
-    tone: "#D3000F",
-    verified: true,
-  },
-  {
-    id: "budgit",
-    name: "BudgIT Foundation",
-    type: "Civic tech",
-    place: "Lagos",
-    about:
-      "Making public budgets simple, so every citizen can understand and question them.",
-    followers: 12_100,
-    campaigns: 22,
-    tone: "#1D4ED8",
-    verified: true,
-  },
-  {
-    id: "niger-youth-network",
-    name: "Niger Youth Accountability Network",
-    type: "Community group",
-    place: "Minna, Niger",
-    about:
-      "Young people tracking council spending and projects across Niger State.",
-    followers: 2_340,
-    campaigns: 9,
-    tone: "#0F766E",
-  },
-  {
-    id: "health-watch-ng",
-    name: "Health Watch Nigeria",
-    type: "NGO",
-    place: "Enugu",
-    about:
-      "Monitoring primary health centres, from staffing to drugs and equipment.",
-    followers: 4_870,
-    campaigns: 15,
-    tone: "#7C3AED",
-  },
-  {
-    id: "wash-alliance-north",
-    name: "WASH Alliance North",
-    type: "Coalition",
-    place: "Kano",
-    about:
-      "Water, sanitation and hygiene groups working together across the northern states.",
-    followers: 3_120,
-    campaigns: 11,
-    tone: "#B45309",
-  },
-];
+/** The same short style in any currency: ₦12.4B, KES 3.1M. */
+export const amount = (n: number, currency = "NGN") =>
+  currency === "NGN" ? naira(n) : naira(n).replace("₦", `${currency} `);
 
 /* ---------- Groups (more detail than the sidebar list) ---------- */
 
@@ -509,9 +345,3 @@ export const allGroups: GroupDetail[] = [
       "Town halls and community meetings on how public money is used in Sokoto.",
   },
 ];
-
-/* ---------- Saved ---------- */
-
-export const saved = {
-  campaigns: [campaigns[0], campaigns[1], campaigns[4]],
-};

@@ -4,7 +4,12 @@ import type { SVGProps } from "react";
  * Verified: a solid badge with soft scalloped edges and a white tick.
  * Colour it with text-* (the badge takes currentColor).
  */
-export function VerifiedIcon(props: Omit<SVGProps<SVGSVGElement>, "children">) {
+export function VerifiedIcon({
+  active,
+  ...props
+}: Omit<SVGProps<SVGSVGElement>, "children"> & { active?: boolean }) {
+  // The badge is always solid; `active` (passed by menus) changes nothing.
+  void active;
   return (
     <svg viewBox="0 0 24 24" aria-hidden {...props}>
       <path

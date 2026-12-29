@@ -26,7 +26,15 @@ export function useToast() {
     setMsg({ text, action });
     timer.current = setTimeout(() => setMsg(null), action ? 5000 : 2400);
   }, []);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // Leaving the page drops it; pages stay in memory, so it would otherwise
+  // be there, stuck, when you come back.
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      setMsg(null);
+    },
+    [],
+  );
 
   const node =
     msg &&

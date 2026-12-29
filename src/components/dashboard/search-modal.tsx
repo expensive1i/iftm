@@ -1,15 +1,22 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Avatar } from "@/components/dashboard/avatar";
+import { GroupPhoto } from "@/components/dashboard/group-bits";
 import { useModal } from "@/components/dashboard/kit/use-modal";
 import { ChevronRightIcon, SearchIcon } from "@/components/icons";
-import { allGroups, campaigns } from "@/lib/dashboard/campaigns";
+import { CampaignThumb } from "@/components/dashboard/campaign-card";
+import { useCampaigns } from "@/hooks/use-campaigns";
+import { useDebounced } from "@/hooks/use-debounced";
+import { useGroups } from "@/hooks/use-groups";
+import { usePeople } from "@/hooks/use-people";
+import { membersOf, type LiveGroup } from "@/lib/groups/live";
+import type { LivePerson } from "@/lib/people/live";
+import { placeOf } from "@/lib/campaigns/live";
 import { setPendingSearch } from "@/lib/dashboard/search";
-import { me, people } from "@/lib/dashboard/sample";
+import { useMe } from "@/lib/dashboard/me-store";
 import { cn } from "@/lib/utils";
 
 /*
@@ -18,6 +25,9 @@ import { cn } from "@/lib/utils";
  * Esc (or a click outside) closes; "See all results" opens Campaigns with
  * the words filled in. Opened from the top bar or with Ctrl/⌘ + K.
  */
+const NOBODY: LivePerson[] = [];
+const NOWHERE: LiveGroup[] = [];
+
 type Hit = {
   key: string;
   group: "Campaigns" | "People" | "Groups";
@@ -39,66 +49,53 @@ export function SearchModal({
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
+  const me = useMe().person.id;
+  const term = useDebounced(q.trim());
+  const found = useCampaigns(
+    open ? { per_page: 4, s: term || undefined } : null,
+  );
+  // People and groups once there's something to look for.
+  const who = usePeople(
+    open && term ? { by: "name", s: term, per_page: 4 } : null,
+  );
+  const where = useGroups(open && term ? { name: term, per_page: 3 } : null);
+  const campaigns = found.list;
+  const people = term ? who.list : NOBODY;
+  const groupsFound = term ? where.list : NOWHERE;
+  const searching =
+    found.loading || who.loading || where.loading || term !== q.trim();
   const hits = useMemo<Hit[]>(() => {
-    const t = q.trim().toLowerCase();
-    const has = (s: string) => !t || s.toLowerCase().includes(t);
-    const c: Hit[] = campaigns
-      .filter((x) => has(`${x.title} ${x.state} ${x.lga} ${x.category}`))
-      .slice(0, 4)
-      .map((x) => ({
-        key: `c-${x.id}`,
-        group: "Campaigns",
-        href: `/campaigns/${x.id}`,
-        title: x.title,
-        sub: `${x.category} · ${x.lga}, ${x.state}`,
-        media: x.cover ? (
-          <span className="relative block size-9 overflow-hidden rounded-[7px]">
-            <Image
-              src={x.cover}
-              alt=""
-              fill
-              sizes="36px"
-              className="object-cover"
-            />
-          </span>
-        ) : null,
-      }));
-    const p: Hit[] = Object.values(people)
-      .filter(
-        (x) => x.handle !== me.handle && has(`${x.name} ${x.role} ${x.place}`),
-      )
+    const c: Hit[] = campaigns.map((x) => ({
+      key: `c-${x.id}`,
+      group: "Campaigns",
+      href: `/campaigns/${x.id}`,
+      title: x.title,
+      sub: [x.category, placeOf({ lga: x.lga, state: x.state })]
+        .filter(Boolean)
+        .join(" · "),
+      media: <CampaignThumb campaign={x} className="size-9" />,
+    }));
+    const p: Hit[] = people
+      .filter((x) => x.id !== me)
       .slice(0, 3)
       .map((x) => ({
-        key: `p-${x.handle}`,
+        key: `p-${x.id}`,
         group: "People",
-        href: "/profile",
+        href: `/people/${x.id}`,
         title: x.name,
-        sub: `${x.role} · ${x.place}`,
+        sub: [x.role, x.place].filter(Boolean).join(" · "),
         media: <Avatar person={x} size="md" />,
       }));
-    const g: Hit[] = allGroups
-      .filter((x) => has(`${x.name} ${x.state} ${x.category}`))
-      .slice(0, 3)
-      .map((x) => ({
-        key: `g-${x.id}`,
-        group: "Groups",
-        href: "/groups",
-        title: x.name,
-        sub: `${x.state} · ${x.members.toLocaleString("en-NG")} members`,
-        media: (
-          <span className="relative block size-9 overflow-hidden rounded-[7px]">
-            <Image
-              src={x.photo}
-              alt=""
-              fill
-              sizes="36px"
-              className="object-cover"
-            />
-          </span>
-        ),
-      }));
+    const g: Hit[] = groupsFound.map((x) => ({
+      key: `g-${x.id}`,
+      group: "Groups",
+      href: `/groups/${x.id}`,
+      title: x.name,
+      sub: membersOf(x.members),
+      media: <GroupPhoto group={x} className="size-9 text-xs" />,
+    }));
     return [...c, ...p, ...g];
-  }, [q]);
+  }, [me, campaigns, people, groupsFound]);
 
   // While open: no page scrolling behind, and the box is focused.
   // The page behind stops scrolling (Esc is handled with the arrow keys).
@@ -181,7 +178,7 @@ export function SearchModal({
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {groups.length === 0 ? (
             <p className="px-3 py-10 text-center text-sm text-muted">
-              Nothing found for “{q.trim()}”.
+              {searching ? "Searching…" : `Nothing found for “${q.trim()}”.`}
             </p>
           ) : (
             groups.map((g) => (

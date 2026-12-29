@@ -1,67 +1,150 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
   AuthHeading,
-  NotConnected,
+  BackToLogin,
+  FormError,
   SubmitButton,
 } from "@/components/auth/auth-ui";
-import { TextField } from "@/components/ui/text-field";
+import { cleanCode, ResendCode } from "@/components/auth/code-step";
+import { PasswordField, TextField } from "@/components/ui/text-field";
+import { call, forgotPassword, resetPassword } from "@/lib/api";
+import { isEmail } from "@/lib/utils";
 
-/** Forgot password: the account email, then a note on where to reset it. */
+type Errors = { email?: string; code?: string; pw?: string; again?: string };
+
+/**
+ * Forgot password: first the account's email, then the code we sent there
+ * with a new password. When it's changed, back to log in.
+ */
 export function ForgotForm() {
+  const router = useRouter();
+  const [sent, setSent] = useState(false);
   const [email, setEmail] = useState("");
-  const [error, setError] = useState<string>();
-  const [done, setDone] = useState(false);
+  const [code, setCode] = useState("");
+  const [pw, setPw] = useState("");
+  const [again, setAgain] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const [problem, setProblem] = useState<string>();
+  const [busy, setBusy] = useState(false);
 
-  function validate() {
-    const e = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-      ? undefined
-      : "Please enter the email you signed up with.";
-    setError(e);
-    return e;
-  }
+  const ask = () => call(forgotPassword({ body: { email: email.trim() } }));
 
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
-    if (validate()) return document.getElementById("forgot-email")?.focus();
-    setDone(true);
+    const e: Errors = {};
+    if (!sent) {
+      if (!isEmail(email))
+        e.email = "Please enter the email you signed up with.";
+    } else {
+      if (code.length < 4) e.code = "Please enter the full code.";
+      if (pw.length < 8) e.pw = "Use at least 8 characters.";
+      if (again !== pw || !again) e.again = "The passwords don’t match.";
+    }
+    setErrors(e);
+    setProblem(undefined);
+    if (Object.keys(e).length) return;
+
+    setBusy(true);
+    const r = sent
+      ? await call(
+          resetPassword({
+            body: {
+              email: email.trim(),
+              reset_code: code,
+              password: pw,
+              password_confirmation: again,
+            },
+          }),
+        )
+      : await ask();
+    setBusy(false);
+    if (!r.ok) {
+      setErrors({
+        email: r.fields.email,
+        code: r.fields.reset_code,
+        pw: r.fields.password,
+        again: r.fields.password_confirmation,
+      });
+      // A message by its field is enough.
+      if (!Object.keys(r.fields).length) setProblem(r.message);
+    } else if (sent) {
+      // Next keeps this page in memory after leaving it, so start it afresh.
+      setSent(false);
+      setCode("");
+      setPw("");
+      setAgain("");
+      router.push("/login?reset=1");
+    } else setSent(true);
   }
 
   return (
     <div>
-      <AuthHeading title="Forgot your password">
-        Enter the email on your account and we’ll help you set a new password.
+      <AuthHeading title={sent ? "Set a new password" : "Forgot your password"}>
+        {sent ? (
+          <>
+            If{" "}
+            <strong className="font-semibold text-foreground">
+              {email.trim()}
+            </strong>{" "}
+            has an account, we sent it a code. Enter it with your new password.
+          </>
+        ) : (
+          "Enter the email on your account and we’ll send you a code."
+        )}
       </AuthHeading>
 
       <form noValidate onSubmit={submit} className="mt-9 space-y-5">
-        <TextField
-          id="forgot-email"
-          label="Email address"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          onBlur={() => error && validate()}
-          error={error}
-        />
-        {done && (
-          <NotConnected action="reset your password" path="/forgot-password" />
+        {!sent ? (
+          <TextField
+            key="email"
+            label="Email address"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={errors.email}
+          />
+        ) : (
+          <>
+            <TextField
+              key="code"
+              label="Code"
+              autoFocus
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              value={code}
+              onChange={(e) => setCode(cleanCode(e.target.value))}
+              error={errors.code}
+            />
+            <PasswordField
+              label="New password"
+              meter
+              autoComplete="new-password"
+              value={pw}
+              onChange={(e) => setPw(e.target.value)}
+              error={errors.pw}
+            />
+            <PasswordField
+              label="New password again"
+              autoComplete="new-password"
+              value={again}
+              onChange={(e) => setAgain(e.target.value)}
+              error={errors.again}
+            />
+          </>
         )}
-        <SubmitButton>Send reset link</SubmitButton>
+        <FormError>{problem}</FormError>
+        <SubmitButton busy={busy && (sent ? "Saving…" : "Sending…")}>
+          {sent ? "Change password" : "Send code"}
+        </SubmitButton>
+        {sent && <ResendCode onResend={ask} />}
       </form>
 
-      <p className="mt-8 border-t border-foreground/10 pt-6 text-center">
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-1 text-[0.9375rem] font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline"
-        >
-          <ChevronLeft aria-hidden className="size-4" /> Back to log in
-        </Link>
-      </p>
+      <BackToLogin />
     </div>
   );
 }

@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
+import { ButtonLink } from "@/components/dashboard/kit/button";
+import { GroupPhoto } from "@/components/dashboard/group-bits";
 import { CountBadge } from "@/components/dashboard/kit/count-badge";
 import {
   CampaignsIcon,
@@ -31,9 +33,11 @@ import {
   ThemeToggle,
   useDashboardTheme,
 } from "@/components/dashboard/theme-toggle";
-import { unreadMessages, unreadNotifications } from "@/lib/dashboard/inbox";
+import { useUnreadMessages } from "@/hooks/use-messages";
+import { unreadNotifications } from "@/lib/dashboard/inbox";
+import { useSession } from "@/lib/auth/session";
 import { useMe } from "@/lib/dashboard/me-store";
-import { groups, profile } from "@/lib/dashboard/sample";
+import { useMyGroups } from "@/lib/groups/mine";
 import { cn } from "@/lib/utils";
 
 /*
@@ -50,9 +54,6 @@ const NAV: {
   href: string;
   label: string;
   icon: IconComponent;
-  /** A small count badge, e.g. new campaigns, and its colour. */
-  count?: number;
-  tone?: string;
 }[] = [
   { href: "/feed", label: "Feed", icon: HomeIcon },
   { href: "/trends", label: "Trends", icon: TrendsIcon },
@@ -60,16 +61,12 @@ const NAV: {
     href: "/campaigns",
     label: "Campaigns",
     icon: CampaignsIcon,
-    count: 4,
-    tone: "bg-primary",
   },
   { href: "/smart-report", label: "Smart report", icon: SmartReportIcon },
   {
     href: "/groups",
     label: "Groups",
     icon: GroupsIcon,
-    count: 2,
-    tone: "bg-[#7C3AED]",
   },
   { href: "/organizations", label: "Organizations", icon: OrganizationsIcon },
   { href: "/saved", label: "Saved", icon: SavedIcon },
@@ -80,8 +77,8 @@ const NAV: {
    The rest are in the menu. */
 /* Phone sub-screens: their top bar shows ‹ back and the page name. */
 const SUB_SCREENS: Record<string, { title: string; back: string }> = {
-  "/profile/reports": { title: "My reports", back: "/profile" },
-  "/profile/photos": { title: "Field photos", back: "/profile" },
+  "/profile/reports": { title: "My posts", back: "/profile" },
+  "/profile/photos": { title: "My photos", back: "/profile" },
   "/saved": { title: "Saved", back: "/profile" },
   "/organizations": { title: "Organizations", back: "/profile" },
   "/messages": { title: "Messages", back: "/profile" },
@@ -90,10 +87,22 @@ const SUB_SCREENS: Record<string, { title: string; back: string }> = {
   "/groups/new": { title: "Create group", back: "/groups" },
 };
 
+/* One campaign, group, post or person: named by what it's under. */
+const ONE_OF = [
+  { in: "/campaigns", title: "Campaign", back: "/campaigns" },
+  { in: "/groups", title: "Group", back: "/groups" },
+  { in: "/organizations", title: "Organization", back: "/organizations" },
+  { in: "/trends", title: "Trend", back: "/trends" },
+  { in: "/posts", title: "Post", back: "/feed" },
+  { in: "/people", title: "Profile", back: "/feed" },
+];
+
 /* Phones: the name in the top bar for each main page. */
 const PAGE_NAMES: Record<string, string> = {
   "/trends": "Trends",
   "/smart-report": "Smart report",
+  "/smart-report/mine": "My reports",
+  "/smart-report/published": "Published reports",
   "/campaigns": "Campaigns",
   "/groups": "Groups",
   "/profile": "Profile",
@@ -112,18 +121,21 @@ const MOBILE_TABS = [
 const EASE = "duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]";
 
 export function DashboardShell({ children }: { children: ReactNode }) {
+  const unreadMessages = useUnreadMessages();
   // You, as you've set yourself up in Edit profile.
-  const me = useMe().person;
+  const { person: me, stats } = useMe();
+  // Campaigns are open to everyone, so there may be nobody signed in.
+  const session = useSession().status;
+  const signedIn = session === "in";
   const path = usePathname();
+  const loginHere = `/login?next=${encodeURIComponent(path)}`;
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
   // Phones: pages opened from your profile (and the create forms) are
   // sub-screens with their own top bar and no bottom tab bar.
   const sub =
     SUB_SCREENS[path] ??
     // A single campaign (/campaigns/<id>) is a sub-screen of Campaigns.
-    (path.startsWith("/campaigns/")
-      ? { title: "Campaign", back: "/campaigns" }
-      : undefined);
+    ONE_OF.find((x) => path.startsWith(`${x.in}/`));
   // Phones: the main pages show their name in the top bar (the Feed
   // keeps the logo, as home).
   const pageName = PAGE_NAMES[path];
@@ -246,50 +258,67 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </div>
           )}
 
-          {/* You */}
-          <Link
-            href="/profile"
-            aria-label={folded ? "Your profile" : undefined}
-            className={cn(
-              "block rounded-[7px] bg-(--side-card)",
-              folded ? "grid place-items-center p-2" : "p-3",
-            )}
-          >
-            <span className="flex items-center gap-2.5">
-              <Avatar person={me} size="md" />
-              {!folded && (
-                <span className="min-w-0">
-                  <Name
-                    person={me}
-                    className="text-[0.8125rem] font-semibold text-foreground"
-                  />
-                  <span className="block truncate text-[0.6875rem] text-muted">
-                    @{me.handle}
+          {/* You, or a way in for visitors */}
+          {signedIn ? (
+            <Link
+              href="/profile"
+              aria-label={folded ? "Your profile" : undefined}
+              className={cn(
+                "block rounded-[7px] bg-(--side-card)",
+                folded ? "grid place-items-center p-2" : "p-3",
+              )}
+            >
+              <span className="flex items-center gap-2.5">
+                <Avatar person={me} size="md" />
+                {!folded && (
+                  <span className="min-w-0">
+                    <Name
+                      person={me}
+                      className="text-[0.8125rem] font-semibold text-foreground"
+                    />
+                    <span className="block truncate text-[0.6875rem] text-muted">
+                      @{me.handle}
+                    </span>
                   </span>
+                )}
+              </span>
+              {!folded && (
+                <span className="mt-3 grid grid-cols-3 border-t border-(--line) pt-2.5 text-center">
+                  {stats.map((st) => (
+                    <span key={st.label}>
+                      <span className="block text-[0.8125rem] font-semibold text-foreground">
+                        {st.value}
+                      </span>
+                      <span className="block text-[0.625rem] text-muted">
+                        {st.label}
+                      </span>
+                    </span>
+                  ))}
                 </span>
               )}
-            </span>
-            {!folded && (
-              <span className="mt-3 grid grid-cols-3 border-t border-(--line) pt-2.5 text-center">
-                {profile.stats.map((st) => (
-                  <span key={st.label}>
-                    <span className="block text-[0.8125rem] font-semibold text-foreground">
-                      {st.value}
-                    </span>
-                    <span className="block text-[0.625rem] text-muted">
-                      {st.label}
-                    </span>
-                  </span>
-                ))}
-              </span>
-            )}
-          </Link>
+            </Link>
+          ) : (
+            session !== "loading" &&
+            !folded && (
+              <div className="space-y-2.5 rounded-[7px] bg-(--side-card) p-3 text-[0.8125rem] text-muted">
+                <p>Join to follow campaigns and send your own reports.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <ButtonLink href="/register" size="md">
+                    Register
+                  </ButtonLink>
+                  <ButtonLink href={loginHere} variant="outline" size="md">
+                    Log in
+                  </ButtonLink>
+                </div>
+              </div>
+            )
+          )}
 
           {/* Menu and your groups */}
           <div className="rounded-[7px] bg-(--side-card) p-2">
             <nav aria-label="Dashboard">
               <ul className="space-y-0.5">
-                {NAV.map(({ href, label, icon: Glyph, count, tone }) => {
+                {NAV.map(({ href, label, icon: Glyph }) => {
                   const on = active(href);
                   return (
                     <li key={href}>
@@ -313,26 +342,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                           {!folded && (
                             <span className="flex-1 truncate">{label}</span>
                           )}
-                          {count !== undefined &&
-                            (folded ? (
-                              <span
-                                className={cn(
-                                  "absolute top-1.5 right-2.5 size-2 rounded-full",
-                                  tone,
-                                )}
-                              />
-                            ) : (
-                              <span
-                                className={cn(
-                                  "grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full px-1 text-[0.625rem] font-bold text-white",
-                                  // On the active (solid) item, a soft white
-                                  // backing so the count doesn't blend in.
-                                  on ? "bg-white/25" : tone,
-                                )}
-                              >
-                                {count}
-                              </span>
-                            ))}
                         </Link>
                       </Tip>
                     </li>
@@ -341,52 +350,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </ul>
             </nav>
 
-            <hr className="mx-1 my-2.5 border-(--line)" />
-
-            {!folded && (
-              <p className="px-2.5 pb-1.5 text-[0.625rem] font-semibold tracking-wider text-muted uppercase">
-                My groups
-              </p>
-            )}
-            <ul className="space-y-0.5">
-              {groups.map((g) => (
-                <li key={g.name}>
-                  <Tip label={g.name} show={folded}>
-                    <Link
-                      href="/groups"
-                      aria-label={folded ? g.name : undefined}
-                      className={cn(
-                        "flex h-9 items-center gap-2.5 rounded-[7px] hover:bg-(--hover)",
-                        folded ? "justify-center" : "px-2.5",
-                      )}
-                    >
-                      <span className="relative size-6 shrink-0 overflow-hidden rounded-[5px]">
-                        <Image
-                          src={g.photo}
-                          alt=""
-                          fill
-                          sizes="24px"
-                          className="object-cover"
-                        />
-                      </span>
-                      {!folded && (
-                        <span className="truncate text-[0.8125rem] font-medium text-foreground">
-                          {g.name}
-                        </span>
-                      )}
-                    </Link>
-                  </Tip>
-                </li>
-              ))}
-            </ul>
-            {!folded && (
-              <Link
-                href="/groups"
-                className="mt-1 block px-2.5 py-1.5 text-xs font-medium text-muted hover:text-foreground"
-              >
-                View all
-              </Link>
-            )}
+            <MyGroups folded={folded} />
           </div>
         </div>
       </aside>
@@ -450,39 +414,49 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </button>
             {/* Phones switch the theme from the profile screen. */}
             <ThemeToggle className="hidden lg:grid" />
-            <HeaderItem
-              href="/messages"
-              label="Messages"
-              icon={MessagesIcon}
-              on={active("/messages")}
-              count={unreadMessages}
-            />
-            <HeaderItem
-              href="/notifications"
-              label="Notifications"
-              icon={NotificationsIcon}
-              on={active("/notifications")}
-              count={unreadNotifications}
-            />
-            <Link
-              href="/profile"
-              aria-current={active("/profile") ? "page" : undefined}
-              aria-label="Your profile"
-              className="group ml-2 flex items-center justify-center rounded-full"
-            >
-              {/* Your photo inside a dotted ring, like "Your report" on the
+            {signedIn ? (
+              <>
+                <HeaderItem
+                  href="/messages"
+                  label="Messages"
+                  icon={MessagesIcon}
+                  on={active("/messages")}
+                  count={unreadMessages}
+                />
+                <HeaderItem
+                  href="/notifications"
+                  label="Notifications"
+                  icon={NotificationsIcon}
+                  on={active("/notifications")}
+                  count={unreadNotifications}
+                />
+                <Link
+                  href="/profile"
+                  aria-current={active("/profile") ? "page" : undefined}
+                  aria-label="Your profile"
+                  className="group ml-2 flex items-center justify-center rounded-full"
+                >
+                  {/* Your photo inside a dotted ring, like "Your report" on the
                   feed; the ring turns full red on your profile or on hover. */}
-              <span
-                className={cn(
-                  "rounded-full border-2 border-dotted p-[3px] transition-colors",
-                  active("/profile")
-                    ? "border-primary"
-                    : "border-primary/45 group-hover:border-primary",
-                )}
-              >
-                <Avatar person={me} size="sm" />
-              </span>
-            </Link>
+                  <span
+                    className={cn(
+                      "rounded-full border-2 border-dotted p-[3px] transition-colors",
+                      active("/profile")
+                        ? "border-primary"
+                        : "border-primary/45 group-hover:border-primary",
+                    )}
+                  >
+                    <Avatar person={me} size="sm" />
+                  </span>
+                </Link>
+              </>
+            ) : (
+              session !== "loading" && (
+                <ButtonLink href={loginHere} size="md" className="ml-2">
+                  Log in
+                </ButtonLink>
+              )
+            )}
           </div>
         </header>
 
@@ -512,11 +486,61 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Your groups in the sidebar; nothing until you're in one. */
+function MyGroups({ folded }: { folded: boolean }) {
+  const groups = useMyGroups();
+  if (!groups?.length) return null;
+  return (
+    <>
+      <hr className="mx-1 my-2.5 border-(--line)" />
+      {!folded && (
+        <p className="px-2.5 pb-1.5 text-[0.625rem] font-semibold tracking-wider text-muted uppercase">
+          My groups
+        </p>
+      )}
+      <ul className="space-y-0.5">
+        {groups.slice(0, 5).map((g) => (
+          <li key={g.id}>
+            <Tip label={g.name} show={folded}>
+              <Link
+                href={`/groups/${g.id}`}
+                aria-label={folded ? g.name : undefined}
+                className={cn(
+                  "flex h-9 items-center gap-2.5 rounded-[7px] hover:bg-(--hover)",
+                  folded ? "justify-center" : "px-2.5",
+                )}
+              >
+                <GroupPhoto
+                  group={g}
+                  className="size-6 rounded-[5px] text-[0.625rem]"
+                />
+                {!folded && (
+                  <span className="truncate text-[0.8125rem] font-medium text-foreground">
+                    {g.name}
+                  </span>
+                )}
+              </Link>
+            </Tip>
+          </li>
+        ))}
+      </ul>
+      {!folded && groups.length > 5 && (
+        <Link
+          href="/groups"
+          className="mt-1 block px-2.5 py-1.5 text-xs font-medium text-muted hover:text-foreground"
+        >
+          View all
+        </Link>
+      )}
+    </>
+  );
+}
+
 /**
  * A small dark label to the right of a sidebar item, shown on hover or
  * keyboard focus. Used when the sidebar is folded, so icons keep names.
  */
-function Tip({
+export function Tip({
   label,
   keys,
   show = true,
@@ -548,7 +572,7 @@ function Tip({
  * rounded square with a hairline edge; the icon turns solid and red when
  * you're on that page, with a small red count while something is unread.
  */
-function HeaderItem({
+export function HeaderItem({
   href,
   label,
   icon: Glyph,
@@ -611,7 +635,7 @@ function HeaderSearch({ onOpen }: { onOpen: () => void }) {
 }
 
 /** The panel button that folds or opens the sidebar (also Ctrl/⌘ + B). */
-function FoldButton({
+export function FoldButton({
   collapsed,
   onClick,
 }: {

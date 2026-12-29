@@ -1,31 +1,56 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/dashboard/avatar";
 import { Area, Choice, Input } from "@/components/dashboard/form-bits";
 import { Button } from "@/components/dashboard/kit/button";
 import { Sheet } from "@/components/dashboard/kit/sheet";
 import { CloseIcon, PhotoIcon } from "@/components/icons";
-import { STATES } from "@/lib/dashboard/campaigns";
-import { updateMe, useMe } from "@/lib/dashboard/me-store";
+import { usePlaces } from "@/hooks/use-places";
+import { call, updateMe, type Me } from "@/lib/api";
+import { setUser, useSession } from "@/lib/auth/session";
+import { useMe } from "@/lib/dashboard/me-store";
+import { SOCIALS, type SocialKey } from "@/lib/people/live";
 
 /*
  * Edit profile: a centred window on computers and tablets, a tall sheet
  * from the bottom on phones (Cancel · Edit profile · Save at the top, like
- * a phone app). Your photo (change or reset), name, what you do, your town
- * and state, a short bio and a link. Save updates you everywhere at once.
+ * a phone app). Your photo, name, bio, state and LGA, and links. Save sends
+ * it to the API, then you change everywhere at once.
  */
-const ROLES = [
-  "Citizen tracker",
-  "Journalist",
-  "Budget analyst",
-  "Community leader",
-  "Student",
-  "Civil society",
-  "Public official",
-  "Other",
-];
+type Values = {
+  first_name: string;
+  last_name: string;
+  about_me: string;
+  /** As the API's numbers; "" is none. */
+  state: string;
+  lga: string;
+} & Record<SocialKey, string>;
+
+const start = (u: Me | null): Values => ({
+  first_name: u?.first_name ?? "",
+  last_name: u?.last_name ?? "",
+  about_me: u?.about_me ?? "",
+  state: u?.state_id ? String(u.state_id) : "",
+  lga: u?.lga_id ? String(u.lga_id) : "",
+  facebook: u?.facebook ?? "",
+  twitter: u?.twitter ?? "",
+  instagram: u?.instagram ?? "",
+  youtube: u?.youtube ?? "",
+});
+
+/** "facebook.com/me" → "https://facebook.com/me". */
+const webAddress = (x: string) => {
+  const url = x.trim();
+  return !url || /^https?:\/\//i.test(url) ? url : `https://${url}`;
+};
+
+type Option = { value: string; label: string };
+const nameOf = (list: Option[], id: string) =>
+  list.find((x) => x.value === id)?.label ?? "";
+const idOf = (list: Option[], name: string) =>
+  list.find((x) => x.label === name)?.value ?? "";
 
 export function EditProfile({
   open,
@@ -34,58 +59,92 @@ export function EditProfile({
   open: boolean;
   onClose: () => void;
 }) {
-  const { person, bio, website } = useMe();
-  const [town, state] = splitPlace(person.place);
-  const [v, setV] = useState({
-    name: person.name,
-    role: person.role,
-    town,
-    state,
-    bio,
-    website,
-    photo: person.photo,
-  });
-  const [error, setError] = useState<string | null>(null);
+  const session = useSession();
+  const user = session.status === "in" ? session.user : null;
+  const { person } = useMe();
+  const [v, setV] = useState(() => start(user));
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [problem, setProblem] = useState<string>();
+  const [busy, setBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  const put = (patch: Partial<typeof v>) => setV((s) => ({ ...s, ...patch }));
+  const put = (patch: Partial<Values>) => {
+    setV((s) => ({ ...s, ...patch }));
+    setErrors({});
+  };
+  const { states, lgas } = usePlaces(
+    open ? user?.country_id : undefined,
+    Number(v.state) || undefined,
+  );
+
+  // Free the preview when it changes or this goes away.
+  useEffect(
+    () => () => {
+      if (photo) URL.revokeObjectURL(photo.url);
+    },
+    [photo],
+  );
 
   // Each time it opens, start from what's saved.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setV({
-        name: person.name,
-        role: person.role,
-        town,
-        state,
-        bio,
-        website,
-        photo: person.photo,
-      });
-      setError(null);
+      setV(start(user));
+      setPhoto(null);
+      setErrors({});
+      setProblem(undefined);
     }
   }
 
-  const save = () => {
-    if (v.name.trim().length < 2) {
-      setError("Add your name.");
-      return;
+  const save = async () => {
+    if (busy) return;
+    const first = v.first_name.trim();
+    const last = v.last_name.trim();
+    if (!first || !last)
+      return setErrors({
+        ...(!first && { first_name: "Add your first name." }),
+        ...(!last && { last_name: "Add your last name." }),
+      });
+    setBusy(true);
+    setProblem(undefined);
+    const r = await call(
+      updateMe({
+        body: {
+          first_name: first,
+          last_name: last,
+          about_me: v.about_me.trim(),
+          state_id: Number(v.state) || undefined,
+          lga_id: Number(v.lga) || undefined,
+          // Only links you changed, so an old odd one can't block saving.
+          ...Object.fromEntries(
+            SOCIALS.flatMap(([key]) =>
+              v[key] === (user?.[key] ?? "") ? [] : [[key, webAddress(v[key])]],
+            ),
+          ),
+          profile_image: photo?.file,
+        },
+      }),
+      "We couldn’t save your profile. Please try again.",
+    );
+    setBusy(false);
+    if (!r.ok) {
+      setErrors({
+        ...r.fields,
+        ...(r.fields.state_id && { state: r.fields.state_id }),
+        ...(r.fields.lga_id && { lga: r.fields.lga_id }),
+      });
+      return setProblem(
+        r.status === 413
+          ? "That photo is too large. Try a smaller one."
+          : r.message,
+      );
     }
-    updateMe({
-      person: {
-        name: v.name.trim(),
-        role: v.role,
-        place: [v.town.trim(), v.state].filter(Boolean).join(", "),
-        photo: v.photo,
-      },
-      bio: v.bio.trim(),
-      website: v.website.trim(),
-    });
+    setUser(r.body.data);
     onClose();
   };
 
-  const preview = { ...person, name: v.name || person.name, photo: v.photo };
+  const preview = { ...person, photo: photo?.url ?? person.photo };
 
   return (
     <Sheet
@@ -94,7 +153,7 @@ export function EditProfile({
       label="Edit profile"
       onSubmit={(e) => {
         e.preventDefault();
-        save();
+        void save();
       }}
       className="max-h-[94dvh] sm:max-h-[88vh] sm:w-[34rem]"
     >
@@ -112,9 +171,10 @@ export function EditProfile({
         </h2>
         <button
           type="submit"
-          className="text-sm font-semibold text-primary sm:hidden"
+          disabled={busy}
+          className="text-sm font-semibold text-primary disabled:opacity-50 sm:hidden"
         >
-          Save
+          {busy ? "Saving…" : "Save"}
         </button>
         <button
           type="button"
@@ -158,13 +218,13 @@ export function EditProfile({
               >
                 Upload photo
               </button>
-              {v.photo && (
+              {photo && (
                 <button
                   type="button"
-                  onClick={() => put({ photo: undefined })}
+                  onClick={() => setPhoto(null)}
                   className="text-muted hover:text-foreground"
                 >
-                  Use avatar
+                  Undo
                 </button>
               )}
             </div>
@@ -178,24 +238,32 @@ export function EditProfile({
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f?.type.startsWith("image/"))
-                put({ photo: URL.createObjectURL(f) });
+                setPhoto({ file: f, url: URL.createObjectURL(f) });
               e.target.value = "";
             }}
           />
         </div>
 
-        <Input
-          label="Full name"
-          required
-          value={v.name}
-          onChange={(e) => {
-            put({ name: e.target.value });
-            setError(null);
-          }}
-          error={error ?? undefined}
-          maxLength={50}
-          autoComplete="name"
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="First name"
+            required
+            value={v.first_name}
+            onChange={(e) => put({ first_name: e.target.value })}
+            error={errors.first_name}
+            maxLength={100}
+            autoComplete="given-name"
+          />
+          <Input
+            label="Last name"
+            required
+            value={v.last_name}
+            onChange={(e) => put({ last_name: e.target.value })}
+            error={errors.last_name}
+            maxLength={100}
+            autoComplete="family-name"
+          />
+        </div>
         <Input
           label="Username"
           value={person.handle}
@@ -205,46 +273,53 @@ export function EditProfile({
           tabIndex={-1}
           className="[&_input]:cursor-default [&_input]:text-muted [&_input]:focus:border-(--field-line)"
         />
-        <Choice
-          label="What you do"
-          options={ROLES}
-          value={v.role}
-          onChange={(role) => put({ role })}
-          searchable={false}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Town or city"
-            placeholder="e.g. Minna"
-            value={v.town}
-            onChange={(e) => put({ town: e.target.value })}
-            autoComplete="address-level2"
-          />
-          <Choice
-            label="State"
-            options={STATES}
-            placeholder="Choose a state"
-            value={v.state}
-            onChange={(state) => put({ state })}
-          />
-        </div>
         <Area
           label="Bio"
           rows={3}
           placeholder="What you track and why."
-          value={v.bio}
-          onChange={(e) => put({ bio: e.target.value })}
-          maxLength={160}
+          value={v.about_me}
+          onChange={(e) => put({ about_me: e.target.value })}
+          error={errors.about_me}
+          maxLength={2000}
           counter
         />
-        <Input
-          label="Website or link"
-          type="url"
-          inputMode="url"
-          placeholder="https://"
-          value={v.website}
-          onChange={(e) => put({ website: e.target.value })}
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Choice
+            label="State"
+            options={states.map((x) => x.label)}
+            placeholder="Choose a state"
+            value={nameOf(states, v.state)}
+            onChange={(x) => put({ state: idOf(states, x), lga: "" })}
+            error={errors.state}
+          />
+          <Choice
+            label="LGA"
+            options={lgas.map((x) => x.label)}
+            placeholder={v.state ? "Choose an LGA" : "Choose the state first"}
+            value={nameOf(lgas, v.lga)}
+            onChange={(x) => put({ lga: idOf(lgas, x) })}
+            error={errors.lga}
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {SOCIALS.map(([key, name]) => (
+            <Input
+              key={key}
+              label={name}
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              value={v[key]}
+              onChange={(e) => put({ [key]: e.target.value })}
+              error={errors[key]}
+            />
+          ))}
+        </div>
+        {problem && (
+          <p role="alert" className="text-[0.8125rem] text-primary">
+            {problem}
+          </p>
+        )}
       </div>
 
       {/* Computers: Cancel / Save at the bottom */}
@@ -252,20 +327,10 @@ export function EditProfile({
         <Button variant="ghost" size="md" onClick={onClose}>
           Cancel
         </Button>
-        <Button type="submit" size="md" className="px-5">
-          Save
+        <Button type="submit" size="md" className="px-5" disabled={busy}>
+          {busy ? "Saving…" : "Save"}
         </Button>
       </footer>
     </Sheet>
   );
-}
-
-/** "Minna, Niger" → ["Minna", "Niger"] (the state only if it's a real one). */
-function splitPlace(place: string): [string, string] {
-  const parts = place.split(",").map((x) => x.trim());
-  const last = parts.at(-1) ?? "";
-  if (parts.length > 1 && (STATES as readonly string[]).includes(last))
-    return [parts.slice(0, -1).join(", "), last];
-  if ((STATES as readonly string[]).includes(last)) return ["", last];
-  return [place, ""];
 }

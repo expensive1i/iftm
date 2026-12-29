@@ -1,5 +1,9 @@
+"use client";
+
 import { createAvatar } from "@dicebear/core";
 import * as notionists from "@dicebear/notionists";
+
+import { useState } from "react";
 
 import { VerifiedIcon } from "@/components/icons";
 import type { Person } from "@/lib/dashboard/sample";
@@ -57,10 +61,18 @@ export function Avatar({
   ring?: boolean;
   className?: string;
 }) {
+  // A photo that won't load gives way to the drawn face.
+  const [failed, setFailed] = useState<string>();
+  const photo = person.photo === failed ? undefined : person.photo;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a small inline SVG data URI; nothing for next/image to optimise
     <img
-      src={person.photo ?? avatarUri(person.handle)}
+      src={photo ?? avatarUri(person.handle)}
+      // It may already have failed before React took over the page.
+      ref={(el) => {
+        if (photo && el?.complete && !el.naturalWidth) setFailed(photo);
+      }}
+      onError={() => setFailed(photo)}
       alt=""
       aria-hidden
       draggable={false}

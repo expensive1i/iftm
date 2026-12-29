@@ -7,16 +7,21 @@ import { useState, type ReactNode } from "react";
 import { Avatar, Name } from "@/components/dashboard/avatar";
 import { EditProfile } from "@/components/dashboard/edit-profile";
 import { Button } from "@/components/dashboard/kit/button";
+import { CampaignRows } from "@/components/dashboard/campaign-row";
 import { CountBadge } from "@/components/dashboard/kit/count-badge";
-import { PostCard } from "@/components/dashboard/post-card";
+import { PostList } from "@/components/dashboard/post-list";
+import {
+  PhotoGrid,
+  photosOf,
+  ProfileLinks,
+  ProfileStats,
+} from "@/components/dashboard/profile-bits";
 import { ThemeRow } from "@/components/dashboard/theme-toggle";
 import { Empty, PageGrid, Tabs } from "@/components/dashboard/ui";
 import {
-  CampaignsIcon,
   ChevronRightIcon,
   EditIcon,
   GroupsIcon,
-  LinkIcon,
   MessagesIcon,
   NearMeIcon,
   NotificationsIcon,
@@ -24,39 +29,41 @@ import {
   PhotoIcon,
   ReportsIcon,
   SavedIcon,
+  SmartReportIcon,
   type IconComponent,
 } from "@/components/icons";
-import { unreadMessages, unreadNotifications } from "@/lib/dashboard/inbox";
+import { useCampaigns } from "@/hooks/use-campaigns";
+import { usePosts, type Posts } from "@/hooks/use-posts";
+import { useUnreadMessages } from "@/hooks/use-messages";
+import { unreadNotifications } from "@/lib/dashboard/inbox";
+import { signOut } from "@/lib/auth/session";
 import { useMe } from "@/lib/dashboard/me-store";
-import { posts, profile } from "@/lib/dashboard/sample";
 
 /*
  * Your profile.
  *
- * Wide screens, kept calm: one header card with your photo, name, a single
- * line of details (handle, role, place, joined), the bio, the counts as
- * plain text, and Edit profile; the Reports / Field photos tabs sit at the
- * bottom of that card.
+ * Wide screens: one header card with your photo, name, details, bio, links
+ * and counts, and the Posts / Photos tabs at its bottom, with the tab's
+ * content under it.
  *
- * Phones, like a mobile app's "Me" screen: your photo, name and details
- * centred, the counts in three columns, Edit profile across the width;
- * then the places the menu used to hold, as rows in separate blocks with
- * a fine line between rows (Saved, My groups, Organizations · Messages,
- * Notifications · Log out), with My reports and Field photos opening their
- * own pages (/profile/reports, /profile/photos).
- *
- * Wide screens show your reports, or your field photos, under the card.
+ * Phones, like a mobile app's "Me" screen: the same centred, then the
+ * places the menu used to hold, as rows in separate blocks. My posts and
+ * My photos open their own pages (/profile/reports, /profile/photos).
  */
 export function Profile() {
-  const { stats, joined, photos, campaigns } = profile;
-  const { person, bio, website } = useMe();
+  const unreadMessages = useUnreadMessages();
+  const { person, bio, links, stats, joined } = useMe();
+  const posts = useMyPosts();
+  const photos = photosOf(posts.list);
+  const campaigns = useCampaigns(
+    person.id ? { user_id: person.id, per_page: 4 } : null,
+  ).list;
   const [tab, setTab] = useState<"posts" | "photos">("posts");
   const [editing, setEditing] = useState(false);
-  const own = posts.filter((p) => p.author.handle === person.handle);
 
   const tabs = [
-    { key: "posts", label: "Reports", count: own.length },
-    { key: "photos", label: "Field photos", count: photos.length },
+    { key: "posts", label: "Posts", count: posts.total },
+    { key: "photos", label: "Photos", count: photos.length },
   ] as const;
 
   const editButton = (className?: string) => (
@@ -71,73 +78,62 @@ export function Profile() {
     </Button>
   );
 
-  const link = website.replace(/^https?:\/\//, "").replace(/\/$/, "");
-
   return (
     <PageGrid
       asideOnPhones={false}
       aside={
         <>
-          {/* Field photos, a peek */}
-          <section className="rounded-md bg-(--card) p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">
-                Field photos
-              </h2>
-              <button
-                type="button"
-                onClick={() => setTab("photos")}
-                className="text-xs font-semibold text-(--ink-accent) hover:underline"
-              >
-                See all
-              </button>
-            </div>
-            <ul className="mt-3 grid grid-cols-3 gap-1.5">
-              {photos.slice(0, 6).map((src) => (
-                <li
-                  key={src}
-                  className="relative aspect-square overflow-hidden rounded-[5px] bg-(--subtle)"
+          {/* Your photos, a peek */}
+          {photos.length > 0 && (
+            <section className="rounded-md bg-(--card) p-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-foreground">
+                  Photos
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setTab("photos")}
+                  className="text-xs font-semibold text-(--ink-accent) hover:underline"
                 >
-                  <Image
-                    src={src}
-                    alt=""
-                    fill
-                    sizes="100px"
-                    className="object-cover"
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* Campaigns you follow */}
-          <section className="rounded-md bg-(--card) p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">
-                Campaigns you follow
-              </h2>
-              <Link
-                href="/campaigns"
-                className="text-xs font-semibold text-(--ink-accent) hover:underline"
-              >
-                See all
-              </Link>
-            </div>
-            <ul className="mt-2 divide-y divide-(--line)">
-              {campaigns.map((c) => (
-                <li key={c}>
-                  <Link
-                    href="/campaigns"
-                    className="flex items-center gap-2.5 py-2.5 text-[0.8125rem] text-foreground hover:text-(--link)"
+                  See all
+                </button>
+              </div>
+              <ul className="mt-3 grid grid-cols-3 gap-1.5">
+                {photos.slice(0, 6).map((src) => (
+                  <li
+                    key={src}
+                    className="relative aspect-square overflow-hidden rounded-[5px] bg-(--subtle)"
                   >
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-(--pill) text-(--ink-accent)">
-                      <CampaignsIcon className="size-3.5" />
-                    </span>
-                    <span className="truncate">{c}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                    <Image
+                      src={src}
+                      alt=""
+                      fill
+                      sizes="100px"
+                      className="object-cover"
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="rounded-md bg-(--card) p-4">
+            <h2 className="text-sm font-semibold text-foreground">
+              Your campaigns
+            </h2>
+            {campaigns.length > 0 ? (
+              <CampaignRows campaigns={campaigns} note={(c) => c.status} />
+            ) : (
+              <p className="mt-2 text-[0.8125rem] text-muted">
+                None yet.{" "}
+                <Link
+                  href="/campaigns/new"
+                  className="font-semibold text-(--ink-accent) hover:underline"
+                >
+                  Start one
+                </Link>
+              </p>
+            )}
           </section>
         </>
       }
@@ -156,7 +152,12 @@ export function Profile() {
               size="xl"
               className="-mt-12 size-24 ring-4 ring-(--card)"
             />
-            {editButton()}
+            <div className="flex gap-2">
+              <Button variant="ghost" size="md" onClick={() => void signOut()}>
+                Log out
+              </Button>
+              {editButton()}
+            </div>
           </div>
           <h1 className="mt-3 text-lg font-semibold text-foreground">
             <Name person={person} />
@@ -176,27 +177,12 @@ export function Profile() {
                 {person.place}
               </span>
             )}
-            <span>{joined}</span>
-            {link && (
-              <a
-                href={website}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="inline-flex items-center gap-1 font-medium text-(--link) hover:underline"
-              >
-                <LinkIcon className="size-3.5" />
-                {link}
-              </a>
-            )}
+            {joined && <span>{joined}</span>}
           </p>
-          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-muted">
-            {stats.map((s) => (
-              <span key={s.label}>
-                <span className="font-semibold text-foreground">{s.value}</span>{" "}
-                {s.label.toLowerCase()}
-              </span>
-            ))}
-          </p>
+          <ProfileLinks links={links} className="mt-2.5" />
+          <div className="mt-3">
+            <ProfileStats id={person.id} stats={stats} />
+          </div>
         </div>
         <div className="border-t border-(--line) px-4 py-2">
           <Tabs label="Profile" tabs={tabs} value={tab} onChange={setTab} />
@@ -231,27 +217,10 @@ export function Profile() {
               {bio}
             </p>
           )}
-          {link && (
-            <a
-              href={website}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-(--link)"
-            >
-              <LinkIcon className="size-3.5" />
-              {link}
-            </a>
-          )}
-          <dl className="mt-4 grid grid-cols-3 divide-x divide-(--line) border-y border-(--line) py-3">
-            {stats.map((s) => (
-              <div key={s.label}>
-                <dd className="text-base font-semibold text-foreground">
-                  {s.value}
-                </dd>
-                <dt className="text-xs text-muted">{s.label}</dt>
-              </div>
-            ))}
-          </dl>
+          <ProfileLinks links={links} className="mt-2 justify-center" />
+          <div className="mt-4">
+            <ProfileStats id={person.id} stats={stats} columns />
+          </div>
           {editButton("mt-4 w-full")}
         </section>
 
@@ -259,14 +228,19 @@ export function Profile() {
           <Row
             href="/profile/reports"
             icon={ReportsIcon}
-            label="My reports"
-            note={String(own.length)}
+            label="My posts"
+            note={String(posts.total)}
           />
           <Row
             href="/profile/photos"
             icon={PhotoIcon}
-            label="Field photos"
+            label="My photos"
             note={String(photos.length)}
+          />
+          <Row
+            href="/smart-report/mine"
+            icon={SmartReportIcon}
+            label="My reports"
           />
         </Block>
 
@@ -301,12 +275,13 @@ export function Profile() {
 
         <Block>
           <li>
-            <Link
-              href="/login"
-              className="flex h-12 items-center justify-center text-sm font-semibold text-primary"
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="flex h-12 w-full items-center justify-center text-sm font-semibold text-primary"
             >
               Log out
-            </Link>
+            </button>
           </li>
         </Block>
       </div>
@@ -314,7 +289,11 @@ export function Profile() {
       {/* Wide screens: the tab's content. Phones open these as their own
           pages from the rows above. */}
       <div className="hidden lg:block">
-        {tab === "posts" ? <ReportsList /> : <PhotoGrid />}
+        {tab === "posts" ? (
+          <MyPosts posts={posts} />
+        ) : (
+          <PhotoGrid photos={photos} loading={posts.loading} />
+        )}
       </div>
 
       <EditProfile open={editing} onClose={() => setEditing(false)} />
@@ -362,45 +341,26 @@ function Row({
   );
 }
 
-/** Your reports (posts). */
-function ReportsList() {
-  const own = posts.filter((p) => p.author.handle === profile.person.handle);
-  return own.length > 0 ? (
-    <div className="space-y-3">
-      {own.map((p) => (
-        <PostCard key={p.id} post={p} />
-      ))}
-    </div>
-  ) : (
-    <Empty title="No reports yet">
-      Your posts about public money will show here.
-    </Empty>
-  );
+/** Your posts, enough at once for the photos too. */
+function useMyPosts() {
+  const { id } = useMe().person;
+  return usePosts(id ? { user_id: id, per_page: 30 } : null);
 }
 
-/** Your field photos, as an even grid. */
-function PhotoGrid() {
+function MyPosts({ posts }: { posts: Posts }) {
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-      {profile.photos.map((src) => (
-        <li
-          key={src}
-          className="relative aspect-square overflow-hidden rounded-md bg-(--hover)"
-        >
-          <Image
-            src={src}
-            alt=""
-            fill
-            sizes="(min-width: 1280px) 240px, 45vw"
-            className="object-cover"
-          />
-        </li>
-      ))}
-    </ul>
+    <PostList
+      posts={posts}
+      empty={
+        <Empty title="No posts yet">
+          Your posts about public money will show here.
+        </Empty>
+      }
+    />
   );
 }
 
-/** A profile sub-page (My reports, Field photos): back to Profile, a title. */
+/** A profile sub-page (My posts, My photos): back to Profile, a title. */
 function SubPage({
   title,
   note,
@@ -432,22 +392,23 @@ function SubPage({
 
 /** /profile/reports */
 export function ProfileReportsPage() {
-  const n = posts.filter(
-    (p) => p.author.handle === profile.person.handle,
-  ).length;
+  const posts = useMyPosts();
+  const n = posts.total;
   return (
-    <SubPage title="My reports" note={`${n} ${n === 1 ? "report" : "reports"}`}>
-      <ReportsList />
+    <SubPage title="My posts" note={`${n} ${n === 1 ? "post" : "posts"}`}>
+      <MyPosts posts={posts} />
     </SubPage>
   );
 }
 
 /** /profile/photos */
 export function ProfilePhotosPage() {
-  const n = profile.photos.length;
+  const posts = useMyPosts();
+  const photos = photosOf(posts.list);
+  const n = photos.length;
   return (
-    <SubPage title="Field photos" note={`${n} ${n === 1 ? "photo" : "photos"}`}>
-      <PhotoGrid />
+    <SubPage title="My photos" note={`${n} ${n === 1 ? "photo" : "photos"}`}>
+      <PhotoGrid photos={photos} loading={posts.loading} />
     </SubPage>
   );
 }

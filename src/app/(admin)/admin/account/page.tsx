@@ -1,0 +1,9 @@
+import type { Metadata } from "next";
+
+import { AccountPage } from "@/components/admin/pages/account";
+
+export const metadata: Metadata = { title: "My account" };
+
+export default function Page() {
+  return <AccountPage />;
+}

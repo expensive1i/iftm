@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
@@ -8,69 +7,132 @@ import { Button } from "@/components/dashboard/kit/button";
 import { PhotoThumb } from "@/components/dashboard/kit/photo-thumb";
 import { Sheet } from "@/components/dashboard/kit/sheet";
 import { usePhotoPicks } from "@/components/dashboard/kit/use-photo-picks";
-import { plainText } from "@/components/dashboard/post-text";
 import {
-  CampaignsIcon,
   CheckCircleIcon,
   ChevronDownIcon,
   CloseIcon,
+  GroupsIcon,
   NearMeIcon,
   PhotoIcon,
-  ProfileIcon,
   ShareIcon,
-  type IconComponent,
 } from "@/components/icons";
+import { call, createPost } from "@/lib/api";
+import { refreshUser } from "@/lib/auth/session";
 import { useMe } from "@/lib/dashboard/me-store";
+import { useMyGroups } from "@/lib/groups/mine";
+import { toPost, type LivePost } from "@/lib/posts/live";
 import { cn } from "@/lib/utils";
 
-// The editor runs in the browser only (it can't be pre-rendered).
-const RichEditor = dynamic(
-  () => import("@/components/dashboard/rich-editor").then((m) => m.RichEditor),
-  {
-    ssr: false,
-    loading: () => <div className="min-h-44 flex-1 sm:min-h-64" />,
-  },
-);
+/** The API's limits for one post. */
+const MOST_PHOTOS = 10;
+const MOST_WORDS = 20000;
+
+/** Where a post goes: everyone (no id) or one of your groups. */
+export type Place = { id?: number; name: string };
+const ANYONE: Place = { name: "Anyone" };
 
 /*
- * "Create post", in the shared Sheet: on phones a bottom sheet (like
- * Facebook's) with Cancel, the title and Post; you with a "Post to anyone"
- * chip; a big message box; and "Add to your post" rows. On wider screens a
- * centred window (like LinkedIn's): you with the chip and a ✕; the editor
- * (bold, italic, underline, lists, quotes); labelled photo / location /
- * campaign buttons; and a footer with Post. Closing keeps the text.
+ * "Create post", in the shared Sheet: on phones a bottom sheet with Cancel,
+ * the title and Post; on wider screens a centred window with a footer. You,
+ * with a chip for where it goes (anyone, or one of your groups); a big
+ * message box; and photos. Closing keeps what you wrote, and so does a post
+ * that couldn't be sent.
  */
 export function PostSheet({
   open,
   onClose,
   draft,
   setDraft,
-  onPost,
+  group,
+  onPosted,
 }: {
   open: boolean;
   onClose: () => void;
-  /** The post being written, as HTML ("" when empty). */
+  /** The post being written. */
   draft: string;
   setDraft: (v: string) => void;
-  /** Publish: the formatted text and the picked photos. */
-  onPost?: (html: string, photos: string[]) => void;
+  /** On a group's page: posts go there. */
+  group?: Place;
+  onPosted: (post: LivePost, to: Place) => void;
 }) {
-  // You, as you've set yourself up in Edit profile.
   const me = useMe().person;
-  const pics = usePhotoPicks(6);
+  const pics = usePhotoPicks(MOST_PHOTOS);
   const { photos } = pics;
+  const [picked, setPicked] = useState(ANYONE);
+  const to = group ?? picked;
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [problem, setProblem] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  // Stops a double click posting twice, before `busy` is even drawn.
+  const sending = useRef(false);
 
-  const post = () => {
-    onPost?.(
-      draft,
-      photos.map((x) => x.url),
+  // Ready to type once the window has slid in.
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(
+      () => box.current?.focus({ preventScroll: true }),
+      320,
     );
+    return () => window.clearTimeout(t);
+  }, [open]);
+
+  const post = async () => {
+    if (sending.current || !draft.trim()) return;
+    sending.current = true;
+    setBusy(true);
+    setProblem(undefined);
+    const r = await call(
+      createPost({
+        body: {
+          content: draft.trim(),
+          group_id: to.id,
+          images: photos.length ? photos.map((x) => x.file) : undefined,
+        },
+      }),
+    );
+    sending.current = false;
+    setBusy(false);
+    if (!r.ok)
+      return setProblem(
+        r.status === 413
+          ? "Those photos are too large. Try smaller or fewer ones."
+          : r.status === 0 || r.status >= 500
+            ? // It may have gone through before the connection dropped.
+              "We didn’t get an answer. Check your profile before you try again, in case it was posted."
+            : r.message,
+      );
     setDraft("");
-    // The photos stay in use by the new post, so their URLs aren't freed.
-    pics.clear(false);
+    pics.clear();
+    setPicked(ANYONE);
     onClose();
+    void refreshUser();
+    onPosted(toPost(r.body.data), to);
   };
-  const canPost = !!plainText(draft) || photos.length > 0;
+
+  const postButton = (
+    <Button
+      size="md"
+      // A post needs words; photos alone can't be sent.
+      disabled={!draft.trim() || busy}
+      onClick={() => void post()}
+      className="pr-3"
+    >
+      {busy ? "Posting…" : "Post"}
+      <ShareIcon className="size-3.5" />
+    </Button>
+  );
+  const photoButton = (
+    <Button
+      variant="outline"
+      size="md"
+      onClick={pics.open}
+      disabled={pics.full}
+      className="gap-2 px-3.5 font-medium text-foreground/80"
+    >
+      <PhotoIcon className="size-[1.125rem] text-foreground/60" />
+      {photos.length ? `Photos ${photos.length}/${MOST_PHOTOS}` : "Add photos"}
+    </Button>
+  );
 
   return (
     <Sheet
@@ -91,10 +153,10 @@ export function PostSheet({
         <h2 className="text-[0.9375rem] font-semibold text-foreground">
           Create post
         </h2>
-        <PostButton disabled={!canPost} onClick={post} />
+        {postButton}
       </header>
 
-      {/* You, with the audience chip; on wider screens a ✕ too */}
+      {/* You, with the chip for where it goes; on wider screens a ✕ too */}
       <div className="flex items-center gap-3 border-t border-(--line) px-4 pt-3 sm:border-t-0 sm:px-6 sm:pt-5">
         <Avatar person={me} size="lg" />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
@@ -102,7 +164,7 @@ export function PostSheet({
             person={me}
             className="text-[0.9375rem] font-semibold text-foreground"
           />
-          <AudiencePicker />
+          <PlacePicker value={to} onChange={setPicked} fixed={!!group} />
         </div>
         <button
           type="button"
@@ -114,153 +176,66 @@ export function PostSheet({
         </button>
       </div>
 
-      <RichEditor
+      <textarea
+        ref={box}
         value={draft}
-        onChange={setDraft}
-        focus={open}
+        onChange={(e) => setDraft(e.target.value)}
+        readOnly={busy}
+        maxLength={MOST_WORDS}
+        aria-label="Write a post"
         placeholder="Share what you found out about public money…"
         className={cn(
-          "text-base/7 text-foreground sm:text-lg/8",
-          photos.length ? "min-h-24 sm:min-h-32" : "min-h-44 sm:min-h-64",
+          "w-full flex-1 resize-none bg-transparent px-4 py-4 text-base/7 text-foreground outline-none placeholder:text-foreground/45 sm:px-6",
+          photos.length ? "min-h-28 sm:min-h-36" : "min-h-44 sm:min-h-60",
         )}
       />
 
       {/* Picked photos, with a ✕ on each */}
       {photos.length > 0 && (
-        <div
-          className={cn(
-            "grid gap-2 px-4 pb-3 sm:px-6",
-            photos.length === 1 ? "grid-cols-1" : "grid-cols-3",
-          )}
-        >
+        <div className="grid max-h-56 shrink-0 grid-cols-4 gap-2 overflow-y-auto px-4 pb-3 sm:grid-cols-5 sm:px-6">
           {photos.map((ph) => (
             <PhotoThumb
               key={ph.id}
               src={ph.url}
               onRemove={() => pics.remove(ph.id)}
-              className={cn(
-                "rounded-[7px]",
-                photos.length === 1 ? "aspect-[16/9]" : "aspect-square",
-              )}
+              className="aspect-square rounded-[7px]"
             />
           ))}
         </div>
       )}
       <input {...pics.inputProps} />
-
-      {/* Phones: "Add to your post" rows */}
-      <div className="mx-4 mt-2 rounded-[10px] border border-(--line) sm:hidden">
-        <p className="px-3.5 pt-2.5 text-xs font-semibold text-muted">
-          Add to your post
+      {problem && (
+        <p
+          role="alert"
+          className="px-4 pb-3 text-[0.8125rem] text-primary sm:px-6"
+        >
+          {problem}
         </p>
-        <ul className="px-1 pb-1">
-          <SheetRow icon={PhotoIcon} label="Photo" onClick={pics.open} />
-          <SheetRow icon={NearMeIcon} label="Location" />
-          <SheetRow icon={CampaignsIcon} label="Tag a campaign" />
-        </ul>
-      </div>
+      )}
 
-      {/* Wider screens: "Add to your post" on its own row, with clear
-          labelled buttons; then a footer with Post */}
-      <div className="hidden flex-wrap items-center gap-2 border-t border-(--line) px-6 py-3 sm:flex">
-        <span className="mr-1 text-xs font-medium text-muted">
-          Add to your post
-        </span>
-        <ToolButton icon={PhotoIcon} label="Photo" onClick={pics.open} />
-        <ToolButton icon={NearMeIcon} label="Location" />
-        <ToolButton icon={CampaignsIcon} label="Campaign" />
-      </div>
-      <footer className="hidden items-center justify-end border-t border-(--line) px-6 py-3 sm:flex">
-        <PostButton disabled={!canPost} onClick={post} />
+      <footer className="flex items-center justify-between border-t border-(--line) px-4 pt-3 sm:px-6 sm:pb-3">
+        {photoButton}
+        <span className="hidden sm:block">{postButton}</span>
       </footer>
     </Sheet>
   );
 }
 
-function PostButton({
-  disabled,
-  onClick,
-}: {
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Button size="md" disabled={disabled} onClick={onClick} className="pr-3">
-      Post
-      <ShareIcon className="size-3.5" />
-    </Button>
-  );
-}
-
-function ToolButton({
-  icon: Glyph,
-  label,
-  onClick,
-}: {
-  icon: IconComponent;
-  label: string;
-  onClick?: () => void;
-}) {
-  return (
-    <Button
-      variant="outline"
-      size="md"
-      onClick={onClick}
-      className="gap-2 px-3.5 font-medium text-foreground/80"
-    >
-      <Glyph className="size-[1.125rem] text-foreground/60" />
-      {label}
-    </Button>
-  );
-}
-
-function SheetRow({
-  icon: Glyph,
-  label,
-  onClick,
-}: {
-  icon: IconComponent;
-  label: string;
-  onClick?: () => void;
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onClick}
-        className="flex h-11 w-full items-center gap-3 rounded-[7px] px-2.5 text-left text-sm text-foreground hover:bg-(--hover)"
-      >
-        <Glyph className="size-[1.125rem] text-foreground/60" />
-        {label}
-      </button>
-    </li>
-  );
-}
-
-/* Who can see the post. */
-const AUDIENCES = [
-  {
-    key: "anyone",
-    label: "Anyone",
-    chip: "Post to anyone",
-    note: "Everyone, on or off the app",
-    icon: NearMeIcon,
-  },
-  {
-    key: "followers",
-    label: "Followers",
-    chip: "Followers only",
-    note: "Only people who follow you",
-    icon: ProfileIcon,
-  },
-] as const;
-
 /**
- * The audience chip under your name ("Post to anyone ▾"): opens a small
- * menu to post to anyone or to your followers only.
+ * The chip under your name ("Post to anyone ▾"): opens a small menu to post
+ * to anyone or to one of your groups.
  */
-function AudiencePicker() {
-  const [value, setValue] = useState("anyone");
+function PlacePicker({
+  value,
+  onChange,
+  fixed,
+}: {
+  value: Place;
+  onChange: (p: Place) => void;
+  /** Always this place (a group's own page). */
+  fixed?: boolean;
+}) {
+  const groups = useMyGroups() ?? [];
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -273,12 +248,25 @@ function AudiencePicker() {
     return () => document.removeEventListener("mousedown", off);
   }, [open]);
 
-  const chip = AUDIENCES.find((a) => a.key === value)?.chip ?? "";
+  const chip = value.id ? value.name : "Post to anyone";
+  const look =
+    "inline-flex max-w-56 items-center gap-1 rounded-full border border-(--field-line) py-0.5 pr-2 pl-2.5 text-xs font-medium text-foreground/75";
+  // Nothing to choose between.
+  if (fixed || !groups.length)
+    return (
+      <span className={look}>
+        <span className="truncate">{chip}</span>
+      </span>
+    );
 
-  const pick = (v: string) => {
-    setValue(v);
-    setOpen(false);
-  };
+  const places = [
+    { ...ANYONE, note: "Everyone, on or off the app" },
+    ...groups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      note: g.private ? "Private group" : "Public group",
+    })),
+  ];
 
   return (
     <div ref={box} className="relative">
@@ -287,7 +275,10 @@ function AudiencePicker() {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="inline-flex max-w-56 items-center gap-1 rounded-full border border-(--field-line) py-0.5 pr-2 pl-2.5 text-xs font-medium text-foreground/75 transition-colors hover:bg-(--hover) hover:text-foreground"
+        className={cn(
+          look,
+          "transition-colors hover:bg-(--hover) hover:text-foreground",
+        )}
       >
         <span className="truncate">{chip}</span>
         <ChevronDownIcon
@@ -301,20 +292,29 @@ function AudiencePicker() {
       {open && (
         <div
           role="listbox"
-          aria-label="Who can see this post"
-          className="absolute top-full left-0 z-10 mt-1.5 w-60 overflow-hidden rounded-[10px] bg-(--card) p-1 shadow-[0_16px_40px_rgb(0_0_0/0.18)] ring-1 ring-(--line)"
+          aria-label="Where to post"
+          className="absolute top-full left-0 z-10 mt-1.5 max-h-64 w-60 overflow-y-auto rounded-[10px] bg-(--card) p-1 shadow-[0_16px_40px_rgb(0_0_0/0.18)] ring-1 ring-(--line)"
         >
           <p className="px-2 pt-1.5 pb-0.5 text-[0.5625rem] font-semibold tracking-wider text-muted uppercase">
-            Who can see this?
+            Where should it go?
           </p>
-          {AUDIENCES.map((a) => (
+          {places.map((p) => (
             <Choice
-              key={a.key}
-              on={value === a.key}
-              onClick={() => pick(a.key)}
-              title={a.label}
-              note={a.note}
-              media={<a.icon className="size-3.5" />}
+              key={p.id ?? "anyone"}
+              on={value.id === p.id}
+              onClick={() => {
+                onChange({ id: p.id, name: p.name });
+                setOpen(false);
+              }}
+              title={p.name}
+              note={p.note}
+              media={
+                p.id ? (
+                  <GroupsIcon className="size-3.5" />
+                ) : (
+                  <NearMeIcon className="size-3.5" />
+                )
+              }
             />
           ))}
         </div>

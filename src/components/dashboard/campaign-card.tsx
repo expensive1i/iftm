@@ -1,13 +1,14 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
 import { Avatar } from "@/components/dashboard/avatar";
+import { CampaignPhoto } from "@/components/dashboard/campaign-photo";
 import { StatusBadge } from "@/components/dashboard/ui";
 import { HeartIcon, NearMeIcon } from "@/components/icons";
-import { naira, type Campaign } from "@/lib/dashboard/campaigns";
+import { placeOf } from "@/lib/campaigns/live";
+import { amount, type Campaign } from "@/lib/dashboard/campaigns";
 
 const count = (n: number) =>
   n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
@@ -31,16 +32,10 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
       className="group flex h-full flex-col overflow-hidden rounded-[7px] bg-(--card)"
     >
       <div className="relative m-2.5 mb-0 aspect-[16/10] shrink-0 overflow-hidden rounded-[5px] bg-(--subtle)">
-        {c.cover && (
-          <Image
-            src={c.cover}
-            alt=""
-            fill
-            sizes="(min-width: 1280px) 300px, (min-width: 640px) 45vw, 92vw"
-            unoptimized={c.cover.startsWith("blob:")}
-            className="object-cover"
-          />
-        )}
+        <CampaignPhoto
+          src={c.cover}
+          sizes="(min-width: 1280px) 300px, (min-width: 640px) 45vw, 92vw"
+        />
         <span className="absolute top-2 left-2">
           <StatusBadge status={c.status} />
         </span>
@@ -51,13 +46,11 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
           <span className="truncate">{c.category}</span>
           <span aria-hidden>·</span>
           <NearMeIcon className="size-3 shrink-0" />
-          <span className="truncate">
-            {c.lga}, {c.state}
-          </span>
+          <span className="truncate">{placeOf(c)}</span>
         </p>
         {/* Pointing at the card turns the title into a blue, underlined
             link, so it reads as clickable. */}
-        <h3 className="mt-1.5 line-clamp-2 text-sm leading-snug font-semibold text-foreground decoration-1 underline-offset-2 transition-colors group-hover:text-(--link) group-hover:underline group-focus-visible:text-(--link) group-focus-visible:underline">
+        <h3 className="mt-1.5 line-clamp-2 text-sm leading-snug font-semibold [overflow-wrap:anywhere] text-foreground decoration-1 underline-offset-2 transition-colors group-hover:text-(--link) group-hover:underline group-focus-visible:text-(--link) group-focus-visible:underline">
           {c.title}
         </h3>
         <p className="mt-1 line-clamp-2 text-xs/5 text-foreground/65">
@@ -69,7 +62,7 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
             <div className="flex items-baseline justify-between text-[0.6875rem] text-muted">
               <span>
                 <span className="text-[0.8125rem] font-semibold text-foreground">
-                  {naira(c.budget)}
+                  {amount(c.budget, c.currency)}
                 </span>{" "}
                 budget
               </span>
@@ -101,6 +94,26 @@ export function CampaignCard({ campaign: c }: { campaign: Campaign }) {
         </div>
       </div>
     </Link>
+  );
+}
+
+/** A campaign's photo as a small square, for lists. */
+export function CampaignThumb({
+  campaign: c,
+  className,
+}: {
+  campaign: Campaign;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "relative block shrink-0 overflow-hidden rounded-[7px] bg-(--subtle)",
+        className,
+      )}
+    >
+      <CampaignPhoto src={c.cover} sizes="48px" iconClass="size-4" />
+    </span>
   );
 }
 

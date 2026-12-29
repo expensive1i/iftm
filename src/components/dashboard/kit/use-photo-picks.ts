@@ -2,14 +2,13 @@
 
 import { useRef, useState } from "react";
 
-export type PickedPhoto = { id: string; url: string };
+export type PickedPhoto = { id: string; url: string; file: File };
 
 /**
  * Photos picked from the device, as local preview URLs: up to `max`, the
  * same file never twice. Hands back a ref for a hidden <input type=file>
  * and helpers to open it, add (from the input or a drop), remove and clear.
- * Removing frees the preview's memory; `clear(false)` keeps the URLs (when
- * a new post goes on using them).
+ * Removing and clearing free the previews' memory.
  */
 export function usePhotoPicks(max = 6) {
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
@@ -24,7 +23,7 @@ export function usePhotoPicks(max = 6) {
         .map((f) => ({ id: `${f.name}-${f.size}-${f.lastModified}`, file: f }))
         .filter((x) => !have.has(x.id))
         .slice(0, Math.max(0, max - ps.length))
-        .map((x) => ({ id: x.id, url: URL.createObjectURL(x.file) }));
+        .map((x) => ({ ...x, url: URL.createObjectURL(x.file) }));
       return [...ps, ...next];
     });
   };
@@ -36,9 +35,9 @@ export function usePhotoPicks(max = 6) {
       return ps.filter((p) => p.id !== id);
     });
 
-  const clear = (free = true) =>
+  const clear = () =>
     setPhotos((ps) => {
-      if (free) ps.forEach((p) => URL.revokeObjectURL(p.url));
+      ps.forEach((p) => URL.revokeObjectURL(p.url));
       return [];
     });
 

@@ -18,7 +18,11 @@ export type MenuItem = {
 /**
  * A "⋯" button that opens a small white menu under it, right-aligned:
  * an icon and a label per row, like LinkedIn's post menu. Closes on a
- * choice, a click outside, or Esc; ↑ ↓ move between rows.
+ * choice, a click outside, Esc or a scroll; ↑ ↓ move between rows.
+ *
+ * The menu is placed on the screen itself (not inside its parent), so a
+ * table or card can't cut it off, and it opens upward when there isn't
+ * room below (e.g. on the last rows of a table).
  */
 export function ActionMenu({
   items,
@@ -30,6 +34,9 @@ export function ActionMenu({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<{ top?: number; bottom?: number; right: number }>(
+    { right: 0 },
+  );
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -48,11 +55,19 @@ export function ActionMenu({
         button.current?.focus();
       }
     };
+    // It's pinned to the screen, so close it rather than let it drift.
+    const scrolled = (e: Event) => {
+      if (!list.current?.contains(e.target as Node)) setOpen(false);
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", key);
+    window.addEventListener("scroll", scrolled, true);
+    window.addEventListener("resize", scrolled);
     return () => {
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("keydown", key);
+      window.removeEventListener("scroll", scrolled, true);
+      window.removeEventListener("resize", scrolled);
     };
   }, [open]);
 
@@ -75,7 +90,21 @@ export function ActionMenu({
       <button
         ref={button}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (!open) {
+            // Rows are 40px, plus padding and the group lines.
+            const r = button.current!.getBoundingClientRect();
+            const tall =
+              items.length * 40 + 12 + items.filter((i) => i.divide).length * 7;
+            const right = window.innerWidth - r.right;
+            setAt(
+              r.bottom + 4 + tall > window.innerHeight - 8 && r.top - 4 - tall > 8
+                ? { bottom: window.innerHeight - r.top + 4, right }
+                : { top: r.bottom + 4, right },
+            );
+          }
+          setOpen((o) => !o);
+        }}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -95,7 +124,8 @@ export function ActionMenu({
           role="menu"
           aria-label={label}
           onKeyDown={move}
-          className="ftm-pop absolute top-full right-0 z-30 mt-1 w-60 overflow-hidden rounded-[7px] bg-(--card) py-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.12),0_0_0_1px_var(--line)]"
+          style={at}
+          className="ftm-pop fixed z-[70] w-60 overflow-hidden rounded-[7px] bg-(--card) py-1.5 shadow-[0_8px_30px_rgb(0_0_0/0.12),0_0_0_1px_var(--line)]"
         >
           {items.map((it) => (
             <button

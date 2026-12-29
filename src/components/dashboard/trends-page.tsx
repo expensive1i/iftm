@@ -1,49 +1,36 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageGrid, PageIntro, Panel, Toolbar } from "@/components/dashboard/ui";
+import { CampaignRows } from "@/components/dashboard/campaign-row";
 import { FilterPill, FilterPills } from "@/components/dashboard/filter-pills";
-import { campaigns, trends, type Trend } from "@/lib/dashboard/campaigns";
+import { Button } from "@/components/dashboard/kit/button";
+import { PageGrid, PageIntro, Panel, Toolbar } from "@/components/dashboard/ui";
+import { ChevronRightIcon } from "@/components/icons";
+import { useCampaigns } from "@/hooks/use-campaigns";
+import { useTrends, type TrendScope } from "@/hooks/use-trends";
+import type { Hashtag } from "@/lib/api";
 
 /*
- * Trends in Nigeria: the hashtags people are posting about this week,
- * ranked, each with its topic and state, a small line of the last seven
- * days, and how many posts. A toolbar card searches hashtags, and its
- * Filters panel narrows to rising ones, a topic or a state. On the side,
- * the campaigns with the most support.
+ * Trends: the hashtags people use most, ranked, with how often each was
+ * used. Search narrows them; "Where" picks posts and campaigns together or
+ * posts only. Each opens its own page of posts and campaigns. On the side,
+ * the campaigns trending now.
  */
-const TOPICS = [
-  "Politics",
-  "Water, Sanitation & Hygiene",
-  "Education",
-  "Health Care",
-  "Road Construction",
-  "Petition",
-] as const;
-
-const STATE_OPTIONS = [
-  ...new Set(trends.map((t) => t.state).filter((x): x is string => !!x)),
-].sort();
+const WHERE: Record<string, TrendScope> = {
+  "In posts": "posts",
+};
 
 export function TrendsPage() {
   const [q, setQ] = useState("");
-  const [rising, setRising] = useState(false);
-  const [topic, setTopic] = useState("");
-  const [state, setState] = useState("");
+  const [where, setWhere] = useState("");
+  const trends = useTrends(WHERE[where] ?? "all");
   const term = q.trim().toLowerCase().replace(/^#/, "");
-
-  const list = trends.filter(
-    (t) =>
-      (!term || t.tag.toLowerCase().includes(term)) &&
-      (!rising || t.week[6] > t.week[0]) &&
-      (!topic || t.category === topic) &&
-      (!state || t.state === state),
-  );
-  const top = [...campaigns].sort((a, b) => b.likes - a.likes).slice(0, 4);
-  const active = [rising, topic, state].filter(Boolean).length;
+  const list = trends.tags
+    .map((t, k) => ({ ...t, rank: k + 1 }))
+    .filter((t) => !term || t.name.toLowerCase().includes(term));
+  const top = useCampaigns({ per_page: 4, sort: "trending" }).list;
 
   return (
     <PageGrid
@@ -51,100 +38,86 @@ export function TrendsPage() {
         <>
           <PageIntro
             title="Trends"
-            description="What people across Nigeria are tracking this week."
+            description="The hashtags people are using most across Follow The Money."
           />
           <Toolbar
-            filterCount={active}
+            filterCount={where ? 1 : 0}
             value={q}
             onChange={setQ}
             placeholder="Search hashtags"
           >
-            <FilterPills
-              active={active}
-              onClear={() => {
-                setRising(false);
-                setTopic("");
-                setState("");
-              }}
-            >
+            <FilterPills active={where ? 1 : 0} onClear={() => setWhere("")}>
               <FilterPill
-                label="All trends"
-                allLabel="All trends"
-                value={rising ? "Rising" : ""}
-                onChange={(v) => setRising(v === "Rising")}
-                options={["Rising"]}
-              />
-              <FilterPill
-                label="Topic"
-                allLabel="Any topic"
-                value={topic}
-                onChange={setTopic}
-                options={TOPICS}
-              />
-              <FilterPill
-                label="State"
-                allLabel="Any state"
-                value={state}
-                onChange={setState}
-                options={STATE_OPTIONS}
+                label="Where"
+                allLabel="Posts and campaigns"
+                value={where}
+                onChange={setWhere}
+                options={Object.keys(WHERE)}
               />
             </FilterPills>
           </Toolbar>
         </>
       }
       aside={
-        <Panel>
-          <h2 className="text-[0.9375rem] font-semibold text-foreground">
-            Most supported campaigns
-          </h2>
-          <ul className="mt-3 divide-y divide-(--line)">
-            {top.map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/campaigns/${c.id}`}
-                  className="flex items-center gap-3 py-3"
-                >
-                  <span className="relative size-12 shrink-0 overflow-hidden rounded-[7px] bg-(--subtle)">
-                    {c.cover && (
-                      <Image
-                        src={c.cover}
-                        alt=""
-                        fill
-                        sizes="48px"
-                        className="object-cover"
-                      />
-                    )}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="line-clamp-2 text-sm font-medium text-foreground">
-                      {c.title}
-                    </span>
-                    <span className="text-xs text-muted">
-                      {c.likes.toLocaleString("en-NG")} supporters
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+        top.length > 0 && (
+          <Panel>
+            <h2 className="text-[0.9375rem] font-semibold text-foreground">
+              Trending campaigns
+            </h2>
+            <CampaignRows
+              campaigns={top}
+              note={(c) =>
+                `${c.likes.toLocaleString("en-NG")} ${c.likes === 1 ? "like" : "likes"}`
+              }
+            />
+          </Panel>
+        )
       }
     >
       <Panel className="p-2">
         <h2 className="px-4 pt-3 pb-2 text-[0.9375rem] font-semibold text-foreground">
-          Trending in Nigeria
-          <span className="ml-2 text-xs font-normal text-muted">
-            {list.length} {list.length === 1 ? "trend" : "trends"}
-          </span>
+          Trending now
+          {!trends.loading && !trends.problem && (
+            <span className="ml-2 text-xs font-normal text-muted">
+              {list.length} {list.length === 1 ? "hashtag" : "hashtags"}
+            </span>
+          )}
         </h2>
-        <ol>
-          {list.map((t) => (
-            <TrendRow key={t.tag} trend={t} rank={trends.indexOf(t) + 1} />
-          ))}
-        </ol>
-        {list.length === 0 && (
+        {trends.loading ? (
+          <ol aria-label="Loading trends">
+            {[0, 1, 2, 3, 4].map((k) => (
+              <li
+                key={k}
+                className="flex items-center gap-4 border-b border-(--line) px-4 py-4 last:border-b-0"
+              >
+                <span className="h-4 w-6 animate-pulse rounded bg-(--subtle)" />
+                <span className="h-4 w-40 animate-pulse rounded bg-(--subtle)" />
+              </li>
+            ))}
+          </ol>
+        ) : trends.problem ? (
+          <div className="px-4 py-10 text-center text-sm text-muted">
+            {trends.problem}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={trends.again}
+              className="mx-auto mt-3 flex"
+            >
+              Try again
+            </Button>
+          </div>
+        ) : list.length > 0 ? (
+          <ol>
+            {list.map((t) => (
+              <TrendRow key={t.id} tag={t} rank={t.rank} />
+            ))}
+          </ol>
+        ) : (
           <p className="px-4 py-10 text-center text-sm text-muted">
-            No trends match. Try other filters.
+            {term
+              ? "No hashtags match. Try another word."
+              : "No trends yet. Use a #hashtag in a post to start one."}
           </p>
         )}
       </Panel>
@@ -152,61 +125,29 @@ export function TrendsPage() {
   );
 }
 
-function TrendRow({ trend: t, rank }: { trend: Trend; rank: number }) {
-  const rising = t.week[6] > t.week[0];
+function TrendRow({ tag: t, rank }: { tag: Hashtag; rank: number }) {
   return (
-    <li className="flex items-center gap-3 border-b border-(--line) px-4 py-3.5 last:border-b-0 sm:gap-5">
-      <span className="w-6 text-center text-sm font-bold text-primary">
-        {rank}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[0.9375rem] font-semibold [overflow-wrap:anywhere] text-foreground">
-          #{t.tag}
-        </p>
-        <p className="mt-0.5 text-xs text-foreground/60">
-          {t.category === "General" ? "Across Nigeria" : t.category}
-          {t.state && ` · ${t.state}`}
-        </p>
-      </div>
-      <Sparkline values={t.week} rising={rising} />
-      <div className="w-24 text-right">
-        <p className="text-sm font-semibold text-foreground">
-          {t.posts.toLocaleString("en-NG")}
-        </p>
-        <p className="text-xs text-foreground/60">posts</p>
-      </div>
+    <li className="border-b border-(--line) last:border-b-0">
+      <Link
+        href={`/trends/${encodeURIComponent(t.name)}`}
+        className="group flex items-center gap-3 rounded-[7px] px-4 py-3.5 transition-colors hover:bg-(--hover) sm:gap-5"
+      >
+        <span className="w-6 text-center text-sm font-bold text-primary">
+          {rank}
+        </span>
+        <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold [overflow-wrap:anywhere] text-foreground">
+          #{t.name}
+        </span>
+        <span className="text-right">
+          <span className="block text-sm font-semibold text-foreground">
+            {t.count.toLocaleString("en-NG")}
+          </span>
+          <span className="block text-xs text-foreground/60">
+            {t.count === 1 ? "use" : "uses"}
+          </span>
+        </span>
+        <ChevronRightIcon className="size-4 shrink-0 text-muted" />
+      </Link>
     </li>
-  );
-}
-
-/** Seven days of posts as a small line: solid red when rising, light red when not. */
-function Sparkline({ values, rising }: { values: number[]; rising: boolean }) {
-  const w = 96;
-  const h = 28;
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const span = max - min || 1;
-  const pts = values
-    .map(
-      (v, i) =>
-        `${((i / (values.length - 1)) * w).toFixed(1)},${(h - 3 - ((v - min) / span) * (h - 6)).toFixed(1)}`,
-    )
-    .join(" ");
-  return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      className="hidden h-7 w-24 shrink-0 sm:block"
-      role="img"
-      aria-label={rising ? "Rising this week" : "Steady or falling this week"}
-    >
-      <polyline
-        points={pts}
-        fill="none"
-        stroke={rising ? "var(--primary)" : "rgb(211 0 15 / 0.35)"}
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }

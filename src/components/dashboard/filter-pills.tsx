@@ -50,7 +50,10 @@ export function FilterPill({
   onChange,
   options,
   dots,
+  quiet,
 }: {
+  /** Neutral look when chosen (grey, not red), for dense admin tables. */
+  quiet?: boolean;
   label: string;
   allLabel?: string;
   value: string;
@@ -94,7 +97,14 @@ export function FilterPill({
     <div ref={box} className="relative">
       {value ? (
         // Chosen: soft red, the choice, and an × to clear it.
-        <span className="inline-flex h-9 items-center rounded-full border border-primary/30 bg-(--tint) text-[0.8125rem] font-semibold text-primary">
+        <span
+          className={cn(
+            "inline-flex h-9 items-center rounded-full border text-[0.8125rem] font-semibold",
+            quiet
+              ? "border-foreground/30 bg-(--hover) text-foreground"
+              : "border-primary/30 bg-(--tint) text-primary",
+          )}
+        >
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
@@ -111,7 +121,10 @@ export function FilterPill({
             type="button"
             onClick={() => onChange("")}
             aria-label={`Clear ${label}`}
-            className="ml-0.5 grid h-full place-items-center rounded-full pr-2.5 pl-1 text-primary/70 hover:text-primary"
+            className={cn(
+              "ml-0.5 grid h-full place-items-center rounded-full pr-2.5 pl-1",
+              quiet ? "text-foreground/50 hover:text-foreground" : "text-primary/70 hover:text-primary",
+            )}
           >
             <CloseIcon className="size-3.5" strokeWidth={2.4} />
           </button>

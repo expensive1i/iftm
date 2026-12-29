@@ -557,45 +557,52 @@ export function Choice({
 export function FormActions({
   cancelHref,
   submit,
+  busy,
 }: {
   cancelHref: string;
   submit: string;
+  /** Being sent: says so, and can't be pressed again. */
+  busy?: boolean;
 }) {
   return (
     <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
       <ButtonLink href={cancelHref} variant="ghost">
         Cancel
       </ButtonLink>
-      <Button type="submit" className="px-6">
-        {submit}
+      <Button type="submit" className="px-6" disabled={busy}>
+        {busy ? "Sending…" : submit}
       </Button>
     </div>
   );
 }
 
-/** A naira amount: ₦ in front, commas added as you type. */
+/** An amount of money: ₦ in front, commas added as you type. */
 export function MoneyField({
   label,
   value,
   onChange,
   hint,
   error,
+  currency = "NGN",
 }: {
   label: string;
   value: string;
+  /** Other currencies are named in the label. */
+  currency?: string;
   onChange: (digits: string) => void;
   hint?: string;
   error?: string;
 }) {
+  const naira = currency === "NGN";
   const shown = value ? Number(value).toLocaleString("en-NG") : "";
   return (
     <Input
-      label={label}
+      label={naira ? label : `${label} (${currency})`}
       inputMode="numeric"
       placeholder="0"
       value={shown}
       onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 15))}
-      prefix="₦"
+      prefix={naira ? "₦" : undefined}
       hint={hint}
       error={error}
     />

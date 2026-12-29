@@ -13,29 +13,28 @@ import "../../(dashboard)/dashboard.css";
 export const metadata: Metadata = {
   title: "Smart report",
   description:
-    "Seen an abandoned, poor-quality or missing public project? Send a smart report in four short steps. No account needed.",
+    "Seen an abandoned, poor-quality or missing public project? Send a smart report in four short steps. Our team checks every one.",
 };
 
 const POINTS = [
   {
     title: "Four short steps",
-    text: "What you saw, where, your evidence, then a quick review.",
+    text: "What you saw, where, your evidence, then log in to send it.",
   },
   {
-    title: "Written up for you",
-    text: "A clear title and the key facts, built from your answers.",
+    title: "Checked by our team",
+    text: "We read every report, and may ask you for more information.",
   },
   {
-    title: "Seen by the right people",
-    text: "Matched to campaigns already tracking that project.",
+    title: "Then published",
+    text: "Everyone can read it. Your name isn’t shown.",
   },
 ];
 
 /*
  * The public Smart report: the banner, as on the other pages, then the
  * guided report on a soft grey band, with how it works beside it. Anyone
- * can send one; after sending, people are invited to create an account
- * to follow it.
+ * can write one; they log in to send it, and it is kept meanwhile.
  */
 export default function SmartReportPage() {
   return (
@@ -79,7 +78,7 @@ export default function SmartReportPage() {
               </h1>
               <p className="max-w-md text-[0.9375rem]/[1.7rem] text-white/80">
                 An abandoned school, a road that washed away, a clinic that was
-                never built. Tell us in a few minutes. No account needed.
+                never built. Tell us in a few minutes.
               </p>
             </div>
           </Container>
@@ -88,7 +87,7 @@ export default function SmartReportPage() {
 
       <section className="bg-[#f8f8fa] pb-40 lg:pb-44">
         <Container className="grid gap-6 pt-10 sm:pt-12 lg:max-w-[72rem] lg:grid-cols-[minmax(0,1fr)_18rem] lg:pt-14">
-          <SmartReport mode="public" />
+          <SmartReport />
           <aside className="space-y-3 lg:pt-8">
             {POINTS.map((p, k) => (
               <div
@@ -107,14 +106,13 @@ export default function SmartReportPage() {
               </div>
             ))}
             <p className="px-1 text-xs text-muted">
-              Already tracking with us?{" "}
+              See what others found:{" "}
               <Link
-                href="/login"
+                href="/smart-report/published"
                 className="font-semibold text-primary hover:underline"
               >
-                Log in
-              </Link>{" "}
-              to report from your account.
+                Published reports
+              </Link>
             </p>
           </aside>
         </Container>

@@ -1,16 +1,18 @@
 "use client";
 
-import { LoaderCircle, Lock, Mail, Smartphone } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
-import { AuthHeading } from "@/components/auth/auth-ui";
 import {
-  CheckboxField,
-  PasswordField,
-  TextField,
-} from "@/components/ui/text-field";
+  AuthHeading,
+  FormError,
+  SubmitButton,
+} from "@/components/auth/auth-ui";
+import { SwitchLink } from "@/components/auth/switch-link";
+import { useSignIn } from "@/components/auth/use-sign-in";
+import { PasswordField, TextField } from "@/components/ui/text-field";
+import { isEmail } from "@/lib/utils";
 
 /** "Good morning / afternoon / evening", from the visitor's own clock. */
 function greeting() {
@@ -25,15 +27,15 @@ const rise = (i: number) => ({
   style: { animationDelay: `${i * 70}ms` },
 });
 
+/** Back here after setting a new password (/login?reset=1). */
+const wasReset = () => new URLSearchParams(window.location.search).has("reset");
+
 /**
- * Log in: email or phone (the icon in the field follows what you type),
- * password (with show/hide and a Caps Lock note), remember me, forgot
- * password. For now any details (even none) log you in: the button shows
- * "Signing in…" for a moment, then opens the dashboard feed. Swap this for
- * the real sign-in call when the API is connected. The heading greets by
- * time of day; the server renders "Welcome
- * back" and the browser swaps in the greeting, so nothing reads the clock
- * during prerender.
+ * Log in: email, password (with show/hide and a Caps Lock note), forgot
+ * password. What happens next (an emailed code, a second step, then the
+ * feed or the admin) is in useSignIn. The heading greets by time of day;
+ * the server renders "Welcome back" and the browser swaps in the greeting,
+ * so nothing reads the clock during prerender.
  */
 export function LoginForm() {
   const hello = useSyncExternalStore(
@@ -41,25 +43,41 @@ export function LoginForm() {
     greeting,
     () => "Welcome back",
   );
-  const [login, setLogin] = useState("");
+  const reset = useSyncExternalStore(noSubscribe, wasReset, () => false);
+  const { screen, signIn } = useSignIn();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState<{ email?: string; pw?: string }>({});
+  const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const router = useRouter();
 
-  const v = login.trim();
-  const looksLikePhone = /^[+\d\s()-]+$/.test(v) && /\d/.test(v);
-
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
+    const e = {
+      email: isEmail(email) ? undefined : "Please enter your email address.",
+      pw: password ? undefined : "Please enter your password.",
+    };
+    setErrors(e);
+    setProblem(undefined);
+    if (e.email || e.pw)
+      return document.getElementById(e.email ? "login" : "password")?.focus();
     setBusy(true);
-    window.setTimeout(() => router.push("/feed"), 500);
+    const failed = await signIn({ email: email.trim(), password });
+    setBusy(false);
+    if (failed) setProblem(failed.message);
+    // Next keeps this page in memory after leaving it; the password isn't.
+    else setPassword("");
   }
+
+  if (screen) return screen;
 
   return (
     <div>
       <div {...rise(0)}>
         <AuthHeading title={hello}>
-          Welcome back. Log in to pick up where you left off.
+          {reset
+            ? "Your password is changed. Log in with the new one."
+            : "Welcome back. Log in to pick up where you left off."}
         </AuthHeading>
       </div>
 
@@ -67,12 +85,16 @@ export function LoginForm() {
         <div {...rise(1)}>
           <TextField
             id="login"
-            label="Email or phone"
+            label="Email address"
+            type="email"
             autoComplete="username"
-            inputMode={looksLikePhone ? "tel" : "email"}
-            leading={looksLikePhone ? <Smartphone /> : <Mail />}
-            value={login}
-            onChange={(e) => setLogin(e.target.value)}
+            leading={<Mail />}
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setErrors((x) => ({ ...x, email: undefined }));
+            }}
+            error={errors.email}
           />
         </div>
         <div {...rise(2)}>
@@ -82,14 +104,14 @@ export function LoginForm() {
             autoComplete="current-password"
             leading={<Lock />}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setErrors((x) => ({ ...x, pw: undefined }));
+            }}
+            error={errors.pw}
           />
         </div>
-        <div
-          {...rise(3)}
-          className="ftm-rise flex items-center justify-between gap-4"
-        >
-          <CheckboxField label="Remember me" name="remember" />
+        <div {...rise(3)} className="ftm-rise text-right">
           <Link
             href="/forgot-password"
             className="text-sm font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline"
@@ -97,22 +119,9 @@ export function LoginForm() {
             Forgot password?
           </Link>
         </div>
+        <FormError>{problem}</FormError>
         <div {...rise(4)}>
-          <button
-            type="submit"
-            disabled={busy}
-            aria-busy={busy}
-            className="btn-sweep inline-flex h-13 w-full items-center justify-center gap-2 rounded-[0.625rem] bg-primary text-base font-semibold text-primary-foreground disabled:cursor-progress disabled:opacity-90"
-          >
-            {busy ? (
-              <>
-                <LoaderCircle aria-hidden className="size-5 animate-spin" />{" "}
-                Signing in…
-              </>
-            ) : (
-              "Log in"
-            )}
-          </button>
+          <SubmitButton busy={busy && "Signing in…"}>Log in</SubmitButton>
         </div>
       </form>
 
@@ -121,12 +130,12 @@ export function LoginForm() {
         className="ftm-rise mt-8 border-t border-foreground/10 pt-6 text-center text-[0.9375rem] text-muted"
       >
         New to iFollowTheMoney?{" "}
-        <Link
+        <SwitchLink
           href="/register"
           className="font-semibold text-primary underline-offset-4 hover:underline"
         >
           Create an account
-        </Link>
+        </SwitchLink>
       </p>
     </div>
   );

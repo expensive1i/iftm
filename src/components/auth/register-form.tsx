@@ -1,13 +1,23 @@
 "use client";
 
 import gsap from "gsap";
-import { Camera, Check, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Camera,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  LoaderCircle,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { AuthHeading, NotConnected } from "@/components/auth/auth-ui";
+import { AuthHeading, FormError } from "@/components/auth/auth-ui";
 import { setRegisterStep } from "@/components/auth/register-step";
+import { SwitchLink } from "@/components/auth/switch-link";
+import { useSignIn } from "@/components/auth/use-sign-in";
+import { useSignUpLists } from "@/components/auth/use-lists";
 import { OfficeIcon, PeopleIcon } from "@/components/contact/contact-icons";
+import { ComboField } from "@/components/ui/combo-field";
 import { CountryField } from "@/components/ui/country-field";
 import {
   CheckboxField,
@@ -16,8 +26,11 @@ import {
   TextAreaField,
   TextField,
 } from "@/components/ui/text-field";
-import { languages } from "@/config/navigation";
-import { cn } from "@/lib/utils";
+import { usePlaces } from "@/hooks/use-places";
+import { call, register, updateMe, type RegisterData } from "@/lib/api";
+import { countries } from "@/lib/analytics/countries";
+import { setUser } from "@/lib/auth/session";
+import { cn, isEmail } from "@/lib/utils";
 
 /*
  * Create an account in four steps, following the platform's own sign-up
@@ -25,6 +38,9 @@ import { cn } from "@/lib/utils";
  * are → secure your account. Each step checks its own fields before moving
  * on; Back keeps what was entered. A stepper at the top shows progress: a
  * red line fills between the steps and finished steps get a tick.
+ * The lists (states, districts, languages, organisation types) come from
+ * the API. After "Create account" it emails a code; once that's entered
+ * the person is signed in and their photo, if they added one, is uploaded.
  */
 
 const STEPS = [
@@ -50,18 +66,11 @@ const STEPS = [
   },
 ];
 
-const ORG_TYPES = [
-  "Non-governmental organisation",
-  "Community-based organisation",
-  "Media",
-  "Academic or research",
-  "Government agency",
-  "Other",
-].map((t) => ({ value: t, label: t }));
-
-const GENDERS = ["Female", "Male"].map((g) => ({ value: g, label: g }));
-
-const LANGS = languages.map((l) => ({ value: l.code, label: l.label }));
+const GENDERS = [
+  { value: "female", label: "Female" },
+  { value: "male", label: "Male" },
+  { value: "other", label: "Other" },
+];
 
 type Kind = "personal" | "organisation";
 type Values = {
@@ -84,26 +93,45 @@ type Values = {
 };
 type Errors = Partial<Record<keyof Values, string>>;
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE = /^\+?[0-9 ()-]{5,20}$/;
 
-function check(step: number, v: Values): Errors {
+/** The API's name for each field, and the step it's on, to show its errors. */
+const API_FIELDS: Record<string, [field: keyof Values, step: number]> = {
+  user_type: ["kind", 0],
+  organization_name: ["org", 1],
+  organization_type_id: ["orgType", 1],
+  first_name: ["first", 1],
+  last_name: ["last", 1],
+  email: ["email", 1],
+  phone: ["phone", 1],
+  gender: ["gender", 1],
+  country_id: ["country", 2],
+  state_id: ["region", 2],
+  lga_id: ["district", 2],
+  language_id: ["language", 2],
+  password: ["password", 3],
+  password_confirmation: ["confirm", 3],
+  about_me: ["bio", 3],
+  about: ["bio", 3],
+};
+
+function check(step: number, v: Values, askOrgType: boolean): Errors {
   const e: Errors = {};
   if (step === 0 && !v.kind) e.kind = "Please choose an account type.";
   if (step === 1) {
     if (v.kind === "organisation") {
       if (!v.org.trim()) e.org = "Please add the organisation’s name.";
-      if (!v.orgType) e.orgType = "Please choose a type.";
+      if (askOrgType && !v.orgType) e.orgType = "Please choose a type.";
     }
     if (!v.first.trim()) e.first = "Please add your first name.";
     if (!v.last.trim()) e.last = "Please add your last name.";
-    if (!EMAIL.test(v.email.trim()))
-      e.email = "Please add a valid email address.";
-    if (v.kind === "personal" && !v.gender) e.gender = "Please choose one.";
+    if (!isEmail(v.email)) e.email = "Please add a valid email address.";
+    if (!PHONE.test(v.phone.trim())) e.phone = "Please add a phone number.";
   }
   if (step === 2) {
     if (!v.country) e.country = "Please choose your country.";
-    if (!v.region.trim()) e.region = "Please add your state or region.";
-    if (!v.district.trim()) e.district = "Please add your district or LGA.";
+    if (!v.region) e.region = "Please choose your state or region.";
+    if (!v.district) e.district = "Please choose your district or LGA.";
     if (!v.language) e.language = "Please choose a language.";
   }
   if (step === 3) {
@@ -115,9 +143,39 @@ function check(step: number, v: Values): Errors {
   return e;
 }
 
+function toAccount(v: Values): RegisterData["body"] {
+  const bio = v.bio.trim() || undefined;
+  const org = v.kind === "organisation";
+  return {
+    user_type: org ? "organization" : "individual",
+    first_name: v.first.trim(),
+    last_name: v.last.trim(),
+    email: v.email.trim(),
+    phone: v.phone.trim(),
+    password: v.password,
+    password_confirmation: v.confirm,
+    country_id: countries.find((c) => c.iso2 === v.country)!.id,
+    state_id: Number(v.region),
+    lga_id: Number(v.district),
+    language_id: Number(v.language),
+    ...(org
+      ? {
+          organization_name: v.org.trim(),
+          organization_type_id: Number(v.orgType) || undefined,
+          about: bio,
+        }
+      : {
+          gender: (v.gender || undefined) as "female" | "male" | "other",
+          about_me: bio,
+        }),
+  };
+}
+
 export function RegisterForm() {
   const [step, setStep] = useState(0);
-  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  const file = useRef<File | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [photo, setPhoto] = useState<string | null>(null);
   const [v, setV] = useState<Values>({
@@ -132,11 +190,26 @@ export function RegisterForm() {
     country: "NG",
     region: "",
     district: "",
-    language: "en",
+    language: "1", // English
     password: "",
     confirm: "",
     bio: "",
     terms: false,
+  });
+  const { languages, orgTypes } = useSignUpLists();
+  const places = usePlaces(
+    countries.find((c) => c.iso2 === v.country)?.id,
+    Number(v.region) || undefined,
+  );
+  const { screen, confirmEmail } = useSignIn({
+    onSignedIn: () => {
+      // Next keeps this page in memory after leaving it; the password isn't.
+      setV((s) => ({ ...s, password: "", confirm: "" }));
+      if (!file.current) return;
+      void call(updateMe({ body: { profile_image: file.current } })).then(
+        (r) => r.ok && setUser(r.body.data),
+      );
+    },
   });
   const top = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -190,10 +263,11 @@ export function RegisterForm() {
     ) =>
       put(k, e.target.value as never);
 
-  function next(ev: React.FormEvent) {
+  async function next(ev: React.FormEvent) {
     ev.preventDefault();
-    const e = check(step, v);
+    const e = check(step, v, orgTypes.length > 0);
     setErrors(e);
+    setProblem(undefined);
     const first = Object.keys(e)[0];
     if (first) {
       document
@@ -206,10 +280,27 @@ export function RegisterForm() {
     if (step < STEPS.length - 1) {
       setStep((s) => s + 1);
       top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else {
-      setDone(true);
+      return;
     }
+
+    setBusy(true);
+    const r = await call(
+      register({ body: toAccount(v) }),
+      "We couldn’t create your account. Please try again.",
+    );
+    setBusy(false);
+    if (r.ok)
+      return confirmEmail({ email: v.email.trim(), password: v.password });
+    // Show each message by its field, and go back to the first step with one.
+    const found = Object.entries(r.fields).flatMap(([k, message]) =>
+      API_FIELDS[k] ? [{ field: API_FIELDS[k], message }] : [],
+    );
+    setErrors(Object.fromEntries(found.map((f) => [f.field[0], f.message])));
+    if (found.length) setStep(Math.min(...found.map((f) => f.field[1])));
+    setProblem(r.message);
   }
+
+  if (screen) return <div data-wide>{screen}</div>;
 
   const s = STEPS[step];
 
@@ -293,7 +384,9 @@ export function RegisterForm() {
               className="sr-only"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) setPhoto(URL.createObjectURL(f));
+                if (!f) return;
+                file.current = f;
+                setPhoto(URL.createObjectURL(f));
               }}
             />
           </label>
@@ -387,7 +480,12 @@ export function RegisterForm() {
           {step === 1 && (
             <>
               {v.kind === "organisation" && (
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div
+                  className={cn(
+                    "grid gap-5",
+                    orgTypes.length > 0 && "sm:grid-cols-2",
+                  )}
+                >
                   <div data-field="org">
                     <TextField
                       label="Organisation name"
@@ -397,17 +495,19 @@ export function RegisterForm() {
                       error={errors.org}
                     />
                   </div>
-                  <div data-field="orgType">
-                    <SelectField
-                      label="Organisation type"
-                      required
-                      options={ORG_TYPES}
-                      placeholderOption="Choose a type"
-                      value={v.orgType}
-                      onValueChange={(x) => put("orgType", x)}
-                      error={errors.orgType}
-                    />
-                  </div>
+                  {orgTypes.length > 0 && (
+                    <div data-field="orgType">
+                      <SelectField
+                        label="Organisation type"
+                        required
+                        options={orgTypes}
+                        placeholderOption="Choose a type"
+                        value={v.orgType}
+                        onValueChange={(x) => put("orgType", x)}
+                        error={errors.orgType}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
               <div className="grid gap-5 sm:grid-cols-2">
@@ -460,28 +560,35 @@ export function RegisterForm() {
                   />
                 </div>
                 {v.kind === "organisation" && (
-                  <TextField
-                    label="Phone (optional)"
-                    type="tel"
-                    autoComplete="tel"
-                    value={v.phone}
-                    onChange={text("phone")}
-                  />
+                  <div data-field="phone">
+                    <TextField
+                      label="Phone"
+                      type="tel"
+                      required
+                      autoComplete="tel"
+                      value={v.phone}
+                      onChange={text("phone")}
+                      error={errors.phone}
+                    />
+                  </div>
                 )}
               </div>
               {v.kind === "personal" && (
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <TextField
-                    label="Phone (optional)"
-                    type="tel"
-                    autoComplete="tel"
-                    value={v.phone}
-                    onChange={text("phone")}
-                  />
+                  <div data-field="phone">
+                    <TextField
+                      label="Phone"
+                      type="tel"
+                      required
+                      autoComplete="tel"
+                      value={v.phone}
+                      onChange={text("phone")}
+                      error={errors.phone}
+                    />
+                  </div>
                   <div data-field="gender">
                     <SelectField
-                      label="Gender"
-                      required
+                      label="Gender (optional)"
                       options={GENDERS}
                       placeholderOption="Choose one"
                       value={v.gender}
@@ -503,15 +610,19 @@ export function RegisterForm() {
                     label="Country"
                     required
                     value={v.country}
-                    onChange={(c) => put("country", c)}
-                    error={errors.country}
+                    onChange={(c) => {
+                      put("country", c);
+                      put("region", "");
+                      put("district", "");
+                    }}
+                    error={places.problem ?? errors.country}
                   />
                 </div>
                 <div data-field="language">
                   <SelectField
                     label="Language"
                     required
-                    options={LANGS}
+                    options={languages}
                     value={v.language}
                     onValueChange={(x) => put("language", x)}
                     error={errors.language}
@@ -520,20 +631,33 @@ export function RegisterForm() {
               </div>
               <div className="grid gap-5 sm:grid-cols-2">
                 <div data-field="region">
-                  <TextField
+                  <ComboField
                     label="State or region"
                     required
+                    options={places.states}
+                    placeholder={places.loading ? "Loading…" : "Choose one"}
+                    searchLabel="Search states"
+                    disabled={!places.states.length}
                     value={v.region}
-                    onChange={text("region")}
+                    onChange={(x) => {
+                      put("region", x);
+                      put("district", "");
+                    }}
                     error={errors.region}
                   />
                 </div>
                 <div data-field="district">
-                  <TextField
+                  <ComboField
                     label="District or LGA"
                     required
+                    options={places.lgas}
+                    placeholder={
+                      v.region ? "Choose one" : "Choose a state first"
+                    }
+                    searchLabel="Search districts"
+                    disabled={!places.lgas.length}
                     value={v.district}
-                    onChange={text("district")}
+                    onChange={(x) => put("district", x)}
                     error={errors.district}
                   />
                 </div>
@@ -603,12 +727,15 @@ export function RegisterForm() {
                   }
                 />
               </div>
-              {done && (
-                <NotConnected action="create your account" path="/register" />
-              )}
             </>
           )}
         </div>
+
+        {problem && (
+          <div className="mt-5">
+            <FormError>{problem}</FormError>
+          </div>
+        )}
 
         {/* Navigation */}
         <div className="mt-8 flex gap-3">
@@ -617,7 +744,7 @@ export function RegisterForm() {
               type="button"
               onClick={() => {
                 setErrors({});
-                setDone(false);
+                setProblem(undefined);
                 setStep((x) => x - 1);
               }}
               aria-label="Back"
@@ -628,22 +755,32 @@ export function RegisterForm() {
           )}
           <button
             type="submit"
-            className="btn-sweep inline-flex h-13 flex-1 items-center justify-center gap-1.5 rounded-[0.625rem] bg-primary text-base font-semibold text-primary-foreground"
+            disabled={busy}
+            aria-busy={busy}
+            className="btn-sweep inline-flex h-13 flex-1 items-center justify-center gap-1.5 rounded-[0.625rem] bg-primary text-base font-semibold text-primary-foreground disabled:cursor-progress disabled:opacity-90"
           >
-            {step < STEPS.length - 1 ? "Continue" : "Create account"}
-            <ChevronRight aria-hidden className="size-5" />
+            {step < STEPS.length - 1
+              ? "Continue"
+              : busy
+                ? "Creating…"
+                : "Create account"}
+            {busy ? (
+              <LoaderCircle aria-hidden className="size-5 animate-spin" />
+            ) : (
+              <ChevronRight aria-hidden className="size-5" />
+            )}
           </button>
         </div>
       </form>
 
       <p className="mt-8 border-t border-foreground/10 pt-6 text-center text-[0.9375rem] text-muted">
         Already have an account?{" "}
-        <Link
+        <SwitchLink
           href="/login"
           className="font-semibold text-primary underline-offset-4 hover:underline"
         >
           Log in
-        </Link>
+        </SwitchLink>
       </p>
     </div>
   );
