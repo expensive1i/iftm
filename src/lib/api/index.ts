@@ -9,18 +9,22 @@ import type { ErrorResponse } from "@/lib/api/generated/types.gen";
  *   if (r.ok) r.body.data … else r.message
  *
  * Requests go straight to the API, except from the browser while
- * developing: there they go through this app's own address (see `rewrites`
- * in next.config.ts) so the browser keeps the sign-in cookie on localhost.
+ * developing or on a test site (NEXT_PUBLIC_API_PROXY=1): there they go
+ * through this app's own address (see `rewrites` in next.config.ts). The API
+ * only accepts browsers on ifollowthemoney.org and localhost, and the
+ * sign-in cookie has to belong to the address the person is on.
  */
 export * from "@/lib/api/generated";
 
 const LIVE =
   process.env.NEXT_PUBLIC_API_URL ?? "https://apiv1.ifollowthemoney.org";
 
+const THROUGH_THIS_APP =
+  process.env.NODE_ENV === "development" ||
+  process.env.NEXT_PUBLIC_API_PROXY === "1";
+
 export const API_URL =
-  process.env.NODE_ENV === "development" && typeof window !== "undefined"
-    ? ""
-    : LIVE;
+  THROUGH_THIS_APP && typeof window !== "undefined" ? "" : LIVE;
 
 client.setConfig({ baseUrl: API_URL, credentials: "include" });
 
