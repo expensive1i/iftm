@@ -8,25 +8,18 @@ import type { ErrorResponse } from "@/lib/api/generated/types.gen";
  *   const r = await call(listCampaigns({ query: { page: 1 } }), "Couldn't load.");
  *   if (r.ok) r.body.data … else r.message
  *
- * Requests go straight to the API, except from the browser while
- * developing or on a test site (NEXT_PUBLIC_API_PROXY=1): there they go
- * through this app's own address (see `rewrites` in next.config.ts). The API
- * only accepts browsers on ifollowthemoney.org and localhost, and the
- * sign-in cookie has to belong to the address the person is on.
+ * From the browser, requests go to this site's own address, which passes
+ * them on (see `rewrites` in next.config.ts). Only the server knows where
+ * the backend is, from the private API_URL setting.
  */
 export * from "@/lib/api/generated";
 
-const LIVE =
-  process.env.NEXT_PUBLIC_API_URL ?? "https://apiv1.ifollowthemoney.org";
+const baseUrl =
+  typeof window === "undefined"
+    ? (process.env.API_URL?.trim().replace(/\/+$/, "") ?? "")
+    : "";
 
-const THROUGH_THIS_APP =
-  process.env.NODE_ENV === "development" ||
-  process.env.NEXT_PUBLIC_API_PROXY === "1";
-
-export const API_URL =
-  THROUGH_THIS_APP && typeof window !== "undefined" ? "" : LIVE;
-
-client.setConfig({ baseUrl: API_URL, credentials: "include" });
+client.setConfig({ baseUrl, credentials: "include" });
 
 export type Failure = {
   ok: false;

@@ -1,4 +1,5 @@
 import type { Campaign as ApiCampaign } from "@/lib/api";
+import { siteLink } from "@/lib/api/uploads";
 import type { Campaign, CampaignStatus } from "@/lib/dashboard/campaigns";
 import { toPersonLite } from "@/lib/people/live";
 import { titleCase } from "@/lib/utils";
@@ -32,18 +33,17 @@ const STATUS: Record<number, CampaignStatus> = {
 export const statusId = (name: string) =>
   Number(Object.entries(STATUS).find(([, s]) => s === name)?.[0]) || undefined;
 
-/** Where the platform keeps its photos. Also allowed in next.config.ts. */
-const UPLOADS = "https://apiv1.ifollowthemoney.org/uploads/";
-
 /**
  * A photo we can show. Left out: the platform's stand-in, and photos from
  * the old site, whose files are gone (/uploads/legacy/ is missing, and the
  * ones on Amazon are all the same small placeholder).
  */
-export const ownPhoto = (url: string | null | undefined) =>
-  url?.startsWith(UPLOADS) && !/\/uploads\/(defaults|legacy)\//.test(url)
-    ? url
+export const ownPhoto = (url: string | null | undefined) => {
+  const link = siteLink(url);
+  return link && /^\/uploads\/(?!defaults\/|legacy\/)/.test(link)
+    ? link
     : undefined;
+};
 
 const ENTITIES: Record<string, string> = {
   amp: "&",
@@ -110,7 +110,7 @@ export function toCampaign(c: ApiCampaign): LiveCampaign {
       .filter((a) => a.url && !PICTURE.test(a.path))
       .map((a, i) => ({
         name: `Document ${i + 1} (${a.path.split(".").at(-1)?.toUpperCase()})`,
-        url: a.url!,
+        url: siteLink(a.url)!,
       })),
     likes: c.likes_count,
     views: c.view_count,

@@ -1,3 +1,4 @@
+import { siteLink } from "@/lib/api/uploads";
 import { countries } from "@/lib/analytics/countries";
 import type { MiniUser, User } from "@/lib/api";
 import type { Person } from "@/lib/dashboard/sample";
@@ -15,7 +16,7 @@ export function toPersonLite(u: MiniUser | null): Person {
     // stand-in picture means none was added.
     photo: u?.profile_image?.includes("/uploads/defaults/")
       ? undefined
-      : (u?.profile_image ?? undefined),
+      : siteLink(u?.profile_image),
   };
 }
 
