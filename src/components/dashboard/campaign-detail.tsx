@@ -1,11 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Avatar, Name } from "@/components/dashboard/avatar";
+import { CampaignComments } from "@/components/dashboard/campaign-comments";
+import { CampaignPhoto } from "@/components/dashboard/campaign-photo";
+import { CampaignRows } from "@/components/dashboard/campaign-row";
 import { FollowButton } from "@/components/dashboard/follow-button";
+import { PersonLink } from "@/components/dashboard/person-link";
+import { PhotoGallery } from "@/components/dashboard/photo-gallery";
 import { Panel, SpendBar, StatusBadge } from "@/components/dashboard/ui";
 import {
   ChevronRightIcon,
@@ -13,28 +17,52 @@ import {
   HeartIcon,
   LinkIcon,
   NearMeIcon,
+  EyeIcon,
   SavedIcon,
-  ShareIcon,
+  type IconComponent,
 } from "@/components/icons";
-import { campaigns, naira, type Campaign } from "@/lib/dashboard/campaigns";
-import { me } from "@/lib/dashboard/sample";
+import { useReactions } from "@/hooks/use-reactions";
+import { call, getCampaign } from "@/lib/api";
+import { useSession } from "@/lib/auth/session";
+import { placeOf, type LiveCampaign } from "@/lib/campaigns/live";
+import { amount } from "@/lib/dashboard/campaigns";
 import { cn } from "@/lib/utils";
 
 /*
  * One campaign. Main column: the cover photo, status and category, the
- * title, who started it (with Follow), like / comment / share / copy link /
- * save, the full story, and the comments with a box to add one. Side: the
- * money (budget, amount spent, the bar), where it is, how many people
- * follow it, and other campaigns in the same category.
+ * title, who started it, like / comments / views / Copy link / Save, the
+ * full story with its photos and files, and the comments. Side: the money
+ * (budget, amount spent, the bar), where it is, and other campaigns.
  */
-export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
+
+/** The page is the same for everyone; this is what you liked and saved. */
+async function readMine(id: number) {
+  const r = await call(getCampaign({ path: { id: String(id) } }));
+  if (!r.ok) return null;
+  const x = r.body.data;
+  return {
+    likes: x.likes_count,
+    comments: x.comments_count,
+    liked: x.is_liked,
+    saved: x.is_bookmarked,
+  };
+}
+
+export function CampaignDetail({
+  campaign: c,
+  related,
+}: {
+  campaign: LiveCampaign;
+  related: LiveCampaign[];
+}) {
+  const signedIn = useSession().status === "in";
   const [copied, setCopied] = useState(false);
-  const related = campaigns
-    .filter((x) => x.id !== c.id && x.category === c.category)
-    .concat(campaigns.filter((x) => x.id !== c.id && x.category !== c.category))
-    .slice(0, 3);
+  const mine = useReactions(
+    "campaign",
+    c.apiId,
+    { likes: c.likes, comments: c.commentCount, liked: false, saved: false },
+    readMine,
+  );
 
   const copy = async () => {
     try {
@@ -47,167 +75,153 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
   };
 
   return (
-    <div className="mx-auto grid max-w-[var(--page-max,72rem)] grid-cols-[minmax(0,1fr)_20rem] gap-6 px-8 pt-6 pb-10 transition-[max-width] duration-300">
-      <div className="min-w-0 space-y-5">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex items-center gap-1 text-sm text-muted"
-        >
-          <Link href="/campaigns" className="hover:text-foreground">
-            Campaigns
-          </Link>
-          <ChevronRightIcon className="size-4" />
-          <span className="truncate text-foreground">{c.title}</span>
-        </nav>
-
-        <article className="overflow-hidden rounded-[7px] border border-(--line) bg-(--card)">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pt-5 pb-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <nav
+        aria-label="Breadcrumb"
+        // Its own full-width row, so the card and the side column start level.
+        // Phones: the top bar has ‹ back and the page name instead.
+        className="hidden items-center gap-1 text-xs text-muted lg:col-span-full lg:flex"
+      >
+        <Link href="/campaigns" className="hover:text-foreground">
+          Campaigns
+        </Link>
+        <ChevronRightIcon className="size-3.5" />
+        <span className="truncate text-foreground">{c.title}</span>
+      </nav>
+      <div className="min-w-0 space-y-3">
+        <article className="overflow-hidden rounded-[7px] bg-(--card)">
           {c.cover && (
-            <div className="relative aspect-[16/7] bg-(--subtle)">
-              <Image
+            <div className="relative m-3 mb-0 aspect-[2/1] overflow-hidden rounded-[5px] bg-(--subtle) sm:aspect-[5/2]">
+              <CampaignPhoto
                 src={c.cover}
-                alt=""
-                fill
                 priority
                 sizes="(min-width: 1280px) 720px, 70vw"
-                className="object-cover"
               />
             </div>
           )}
-          <div className="p-6">
+          <div className="px-4 pt-4 pb-5 sm:px-5">
             <div className="flex items-center gap-2">
               <StatusBadge status={c.status} />
               <span className="text-xs text-muted">{c.category}</span>
             </div>
-            <h1 className="mt-3 [font-family:Cambria,Georgia,serif] text-[1.75rem] leading-tight font-medium text-foreground">
+            <h1 className="mt-2.5 text-lg/snug font-semibold text-balance text-foreground">
               {c.title}
             </h1>
 
-            <div className="mt-5 flex items-center gap-3">
-              <Avatar person={c.author} />
+            <div className="mt-4 flex items-center gap-2.5">
+              <PersonLink person={c.author}>
+                <Avatar person={c.author} size="md" />
+              </PersonLink>
               <div className="min-w-0 flex-1">
-                <Name
-                  person={c.author}
-                  className="text-[0.9375rem] font-semibold text-foreground"
-                />
-                <p className="text-xs text-muted">
-                  {c.author.role} · started {c.time}
-                </p>
-              </div>
-              {c.author.handle !== me.handle && <FollowButton />}
-            </div>
-
-            {/* Actions */}
-            <div className="mt-5 flex items-center gap-1 border-y border-(--line) py-2">
-              <Action
-                label={String(c.likes + (liked ? 1 : 0))}
-                name="Like"
-                onClick={() => setLiked((l) => !l)}
-                pressed={liked}
-                className={cn(liked && "text-primary hover:text-primary")}
-              >
-                <HeartIcon active={liked} className="size-5" />
-              </Action>
-              <Action label={String(c.comments.length)} name="Comments">
-                <CommentIcon className="size-5" />
-              </Action>
-              <Action label="Share" name="Share">
-                <ShareIcon className="size-5" />
-              </Action>
-              <Action
-                label={copied ? "Copied" : "Copy link"}
-                name="Copy link"
-                onClick={copy}
-              >
-                <LinkIcon className="size-5" />
-              </Action>
-              <button
-                type="button"
-                onClick={() => setSaved((s) => !s)}
-                aria-pressed={saved}
-                className={cn(
-                  "ml-auto inline-flex h-10 items-center gap-2 rounded-[7px] px-3 text-sm font-medium transition-colors",
-                  saved
-                    ? "bg-(--tint) text-primary"
-                    : "text-foreground/70 hover:bg-(--hover) hover:text-foreground",
+                <PersonLink person={c.author} className="hover:underline">
+                  <Name
+                    person={c.author}
+                    className="text-sm font-semibold text-foreground"
+                  />
+                </PersonLink>
+                {c.time && (
+                  <p className="text-[0.6875rem] text-muted">
+                    Started {c.time}
+                  </p>
                 )}
-              >
-                <SavedIcon active={saved} className="size-5" />
-                {saved ? "Saved" : "Save"}
-              </button>
+              </div>
+              {signedIn && <FollowButton person={c.author} />}
             </div>
 
-            <div className="mt-5 space-y-4 text-[0.9375rem]/7 text-foreground/80">
+            {/* Its numbers and actions */}
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-(--line) py-1.5 text-[0.8125rem] text-foreground/70">
+              <Action
+                onClick={mine.like}
+                pressed={mine.liked}
+                className="-ml-2.5"
+              >
+                <HeartIcon active={mine.liked} className="size-4" />
+                {mine.likes.toLocaleString("en-NG")}{" "}
+                {mine.likes === 1 ? "like" : "likes"}
+              </Action>
+              <Stat
+                icon={CommentIcon}
+                n={mine.comments}
+                one="comment"
+                many="comments"
+              />
+              <Stat icon={EyeIcon} n={c.views} one="view" many="views" />
+              <span className="ml-auto flex items-center">
+                <Action onClick={copy}>
+                  <LinkIcon className="size-4" />
+                  {copied ? "Copied" : "Copy link"}
+                </Action>
+                <Action onClick={mine.save} pressed={mine.saved}>
+                  <SavedIcon active={mine.saved} className="size-4" />
+                  {mine.saved ? "Saved" : "Save"}
+                </Action>
+              </span>
+            </div>
+            {mine.problem && (
+              <p role="alert" className="mt-3 text-[0.8125rem] text-primary">
+                {mine.problem}
+              </p>
+            )}
+
+            <div className="mt-4 space-y-3 text-sm/6 [overflow-wrap:anywhere] text-foreground/80">
               {c.body.map((p, k) => (
                 <p key={k}>{p}</p>
               ))}
             </div>
+            {c.photos.length > 0 && <PhotoGallery photos={c.photos} />}
+            {c.files.length > 0 && (
+              <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                {c.files.map((f) => (
+                  <li key={f.url}>
+                    <a
+                      href={f.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 font-semibold text-(--link) hover:underline"
+                    >
+                      <LinkIcon className="size-4" />
+                      {f.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </article>
 
-        {/* Comments */}
-        <Panel>
-          <h2 className="text-[0.9375rem] font-semibold text-foreground">
-            Comments{" "}
-            <span className="font-normal text-muted">{c.comments.length}</span>
-          </h2>
-          <form
-            onSubmit={(e) => e.preventDefault()}
-            className="mt-4 flex items-center gap-3"
-          >
-            <Avatar person={me} size="sm" />
-            <input
-              placeholder="Add an update or a comment…"
-              aria-label="Add a comment"
-              className="h-11 flex-1 rounded-[7px] bg-(--card) px-4 text-sm ring-1 ring-foreground/12 outline-none placeholder:text-muted focus:ring-primary"
-            />
-          </form>
-          {c.comments.length === 0 ? (
-            <p className="mt-5 text-sm text-muted">
-              No comments yet. Been to the site? Share what you saw.
-            </p>
-          ) : (
-            <ul className="mt-5 divide-y divide-(--line)">
-              {c.comments.map((m, k) => (
-                <li key={k} className="flex gap-3 py-4 first:pt-0 last:pb-0">
-                  <Avatar person={m.who} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm">
-                      <span className="font-semibold text-foreground">
-                        {m.who.name}
-                      </span>{" "}
-                      <span className="text-xs text-muted">{m.time}</span>
-                    </p>
-                    <p className="mt-0.5 text-sm/6 text-foreground/75">
-                      {m.text}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+        <CampaignComments
+          campaign={c}
+          count={mine.comments}
+          onAdded={mine.commented}
+        />
       </div>
 
       <aside>
-        <div className="sticky top-22 space-y-5">
+        <div className="space-y-3 lg:sticky lg:top-19">
           <Panel>
             <h2 className="text-[0.9375rem] font-semibold text-foreground">
               The money
             </h2>
             {c.budget !== undefined ? (
               <>
-                <dl className="mt-4 grid grid-cols-2 gap-4">
-                  <div>
+                <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-4 gap-y-3">
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted">Budget</dt>
-                    <dd className="mt-0.5 [font-family:Cambria,Georgia,serif] text-2xl font-semibold text-foreground">
-                      {naira(c.budget)}
+                    <dd className="mt-0.5 text-lg font-semibold break-words text-foreground">
+                      {amount(c.budget, c.currency)}
                     </dd>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted">Amount spent</dt>
-                    <dd className="mt-0.5 [font-family:Cambria,Georgia,serif] text-2xl font-semibold text-foreground">
-                      {c.spent !== undefined ? naira(c.spent) : "Not published"}
-                    </dd>
+                    {c.spent !== undefined ? (
+                      <dd className="mt-0.5 text-lg font-semibold break-words text-foreground">
+                        {amount(c.spent, c.currency)}
+                      </dd>
+                    ) : (
+                      <dd className="mt-1 text-sm font-medium text-foreground/60">
+                        Not published yet
+                      </dd>
+                    )}
                   </div>
                 </dl>
                 {c.spent !== undefined && (
@@ -226,81 +240,60 @@ export function CampaignDetail({ campaign: c }: { campaign: Campaign }) {
           </Panel>
 
           <Panel>
-            <dl className="space-y-4 text-sm">
+            <dl className="space-y-3 text-sm">
               <div className="flex items-start gap-3">
-                <NearMeIcon className="mt-0.5 size-5 text-primary" />
+                <NearMeIcon className="mt-0.5 size-4 text-(--ink-accent)" />
                 <div>
                   <dt className="text-xs text-muted">Location</dt>
-                  <dd className="font-medium text-foreground">
-                    {c.lga}, {c.state}, Nigeria
-                  </dd>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <HeartIcon className="mt-0.5 size-5 text-primary" />
-                <div>
-                  <dt className="text-xs text-muted">
-                    Following this campaign
-                  </dt>
-                  <dd className="font-medium text-foreground">
-                    {c.followers.toLocaleString("en-NG")} people
-                  </dd>
+                  <dd className="font-medium text-foreground">{placeOf(c)}</dd>
                 </div>
               </div>
             </dl>
           </Panel>
 
-          <Panel>
-            <h2 className="text-[0.9375rem] font-semibold text-foreground">
-              More campaigns
-            </h2>
-            <ul className="mt-3 divide-y divide-(--line)">
-              {related.map((r) => (
-                <li key={r.id}>
-                  <Link
-                    href={`/campaigns/${r.id}`}
-                    className="flex items-center gap-3 py-3"
-                  >
-                    <span className="relative size-12 shrink-0 overflow-hidden rounded-[7px] bg-(--subtle)">
-                      {r.cover && (
-                        <Image
-                          src={r.cover}
-                          alt=""
-                          fill
-                          sizes="48px"
-                          className="object-cover"
-                        />
-                      )}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="line-clamp-2 text-sm font-medium text-foreground">
-                        {r.title}
-                      </span>
-                      <span className="text-xs text-muted">{r.state}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Panel>
+          {related.length > 0 && (
+            <Panel>
+              <h2 className="text-[0.9375rem] font-semibold text-foreground">
+                More campaigns
+              </h2>
+              <CampaignRows campaigns={related} note={(r) => r.state} />
+            </Panel>
+          )}
         </div>
       </aside>
     </div>
   );
 }
 
+/** One of its numbers: "12 likes". */
+function Stat({
+  icon: Icon,
+  n,
+  one,
+  many,
+}: {
+  icon: IconComponent;
+  n: number;
+  one: string;
+  many: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Icon className="size-4" />
+      {n.toLocaleString("en-NG")} {n === 1 ? one : many}
+    </span>
+  );
+}
+
+/** A small button in that row; red while it's on. */
 function Action({
   children,
-  label,
-  name,
   onClick,
   pressed,
   className,
 }: {
-  children: React.ReactNode;
-  label: string;
-  name: string;
-  onClick?: () => void;
+  children: ReactNode;
+  onClick: () => void;
   pressed?: boolean;
   className?: string;
 }) {
@@ -309,14 +302,13 @@ function Action({
       type="button"
       onClick={onClick}
       aria-pressed={pressed}
-      aria-label={name === label ? name : `${name} (${label})`}
       className={cn(
-        "inline-flex h-10 items-center gap-2 rounded-[7px] px-3 text-sm font-medium whitespace-nowrap text-foreground/70 transition-colors hover:bg-(--hover) hover:text-foreground",
+        "inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 font-medium whitespace-nowrap transition-colors hover:bg-(--hover)",
+        pressed ? "text-primary" : "hover:text-foreground",
         className,
       )}
     >
       {children}
-      {label}
     </button>
   );
 }

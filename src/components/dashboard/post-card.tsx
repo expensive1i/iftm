@@ -1,41 +1,310 @@
 "use client";
 
-import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 
+import { ActionMenu, type MenuItem } from "@/components/dashboard/action-menu";
 import { Avatar, Name } from "@/components/dashboard/avatar";
+import { LogInToComment } from "@/components/dashboard/campaign-comments";
+import { CommentBox } from "@/components/dashboard/comment-box";
+import { CommentList } from "@/components/dashboard/comments";
+import { Button } from "@/components/dashboard/kit/button";
+import { useConfirm } from "@/components/dashboard/kit/use-confirm";
+import { Linked } from "@/components/dashboard/linked";
+import { PersonLink } from "@/components/dashboard/person-link";
+import { PhotoGallery } from "@/components/dashboard/photo-gallery";
+import { useToast } from "@/components/dashboard/toast";
 import {
-  CampaignsIcon,
   CommentIcon,
+  EditIcon,
+  EyeOffIcon,
+  FlagIcon,
   HeartIcon,
-  MoreIcon,
-  NearMeIcon,
+  LinkIcon,
   SavedIcon,
   ShareIcon,
+  TrashIcon,
   type IconComponent,
 } from "@/components/icons";
-import { me, type Post } from "@/lib/dashboard/sample";
+import { useComments } from "@/hooks/use-comments";
+import { useReactions } from "@/hooks/use-reactions";
+import {
+  call,
+  deletePost,
+  flagContent,
+  recordShare,
+  updatePost,
+} from "@/lib/api";
+import { refreshUser, useSession } from "@/lib/auth/session";
+import { short } from "@/lib/people/live";
+import { postText, toPost, type LivePost } from "@/lib/posts/live";
 import { cn } from "@/lib/utils";
 
-const fmt = (n: number) =>
-  n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
-
 /*
- * A post in the feed, on a plain white panel: who and where, the campaign
- * it belongs to, an optional serif title, the text (clamped, with "See
- * more", to read it all), photos, a
- * "Liked by" line, and like / comment / share / save under a fine line
- * (our own icons; like and save fill in when on). Comments open below
- * with a box to add one. Likes and saves toggle in place only for now.
+ * A post, on a plain white panel: who, when and where; the words (cut at
+ * three lines, with "See more"); photos; and like / comment / share / save
+ * under a fine line. Comments load when you open them. The ⋯ menu edits or
+ * deletes your own posts and hides or reports other people's. With `full`
+ * (a post on its own page) nothing is cut and the comments are open.
  */
-export function PostCard({ post }: { post: Post }) {
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [more, setMore] = useState(false);
-  // "See more" shows only when the text is really cut off at 3 lines.
+export function PostCard({
+  post: given,
+  full,
+  onDeleted,
+}: {
+  post: LivePost;
+  full?: boolean;
+  onDeleted?: () => void;
+}) {
+  const { status } = useSession();
+  // Yours may change here, by editing it.
+  const [post, setPost] = useState(given);
+  const mine = useReactions("post", post.id, given);
+  const [open, setOpen] = useState(!!full);
+  const [viewing, setViewing] = useState(false);
+  const comments = useComments(
+    open || viewing ? { type: "post", id: post.id } : null,
+    mine.commented,
+  );
+  const [shares, setShares] = useState(given.shares);
+  const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [toast, notify] = useToast();
+  const [confirm, ask] = useConfirm();
+
+  const link = () => `${window.location.origin}/posts/${post.publicId}`;
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(link());
+      return true;
+    } catch {
+      return false; /* clipboard blocked */
+    }
+  };
+  /** Count it as a share (the API only counts people who are signed in). */
+  const shared = async () => {
+    if (status !== "in") return;
+    const r = await call(recordShare({ body: { type: "post", id: post.id } }));
+    if (r.ok) setShares(r.body.data.shares_count);
+  };
+  const share = async () => {
+    try {
+      // Phones: the system share sheet. Computers: copy the link.
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title: post.author.name, url: link() });
+        return void shared();
+      }
+    } catch {
+      return; /* share cancelled */
+    }
+    if (!(await copyLink())) return notify("Couldn't copy the link");
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+    void shared();
+  };
+
+  const remove = async () => {
+    const r = await call(
+      deletePost({ path: { id: post.id } }),
+      "We couldn’t delete your post. Please try again.",
+    );
+    if (!r.ok) return notify(r.message);
+    void refreshUser();
+    onDeleted?.();
+  };
+  const report = async () => {
+    const r = await call(
+      flagContent({ body: { type: "post", id: post.id } }),
+      "We couldn’t send your report. Please try again.",
+    );
+    notify(r.ok ? "Thanks for telling us. We'll review this post." : r.message);
+  };
+
+  const save: MenuItem = {
+    label: mine.saved ? "Unsave" : "Save",
+    icon: SavedIcon,
+    onSelect: () => void mine.save(),
+  };
+  const copy: MenuItem = {
+    label: "Copy link to post",
+    icon: LinkIcon,
+    onSelect: async () =>
+      notify((await copyLink()) ? "Link copied" : "Couldn't copy the link"),
+  };
+  const menu: MenuItem[] = post.mine
+    ? [
+        {
+          label: "Edit post",
+          icon: EditIcon,
+          onSelect: () => setEditing(true),
+        },
+        copy,
+        save,
+        {
+          label: "Delete post",
+          icon: TrashIcon,
+          danger: true,
+          divide: true,
+          onSelect: () =>
+            ask("Delete this post?", () => void remove(), {
+              body: "It will be gone for everyone. You can’t undo this.",
+              yes: "Delete",
+            }),
+        },
+      ]
+    : [
+        save,
+        copy,
+        {
+          label: "Hide post",
+          icon: EyeOffIcon,
+          onSelect: () => setHidden(true),
+        },
+        {
+          label: "Report post",
+          icon: FlagIcon,
+          danger: true,
+          divide: true,
+          onSelect: () =>
+            mine.ready() &&
+            ask("Report this post?", () => void report(), {
+              body: "Our team will check it.",
+              yes: "Report",
+            }),
+        },
+      ];
+
+  // Hidden: a slim card in its place (Undo brings it back).
+  if (hidden)
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-md bg-(--card) px-4 py-2">
+        <p className="text-[0.8125rem] text-muted">Post hidden for now.</p>
+        <Button variant="ghost" size="sm" onClick={() => setHidden(false)}>
+          Undo
+        </Button>
+      </div>
+    );
+
+  return (
+    <article className="rounded-md bg-(--card) px-4 pt-3 pb-2">
+      <header className="flex items-center gap-2.5">
+        <PersonLink person={post.author}>
+          <Avatar person={post.author} size="sm" />
+        </PersonLink>
+        <div className="min-w-0 flex-1">
+          <PersonLink person={post.author} className="hover:underline">
+            <Name
+              person={post.author}
+              className="text-sm font-semibold text-foreground"
+            />
+          </PersonLink>
+          <p className="text-xs text-muted">
+            <Link href={`/posts/${post.publicId}`} className="hover:underline">
+              {post.time}
+            </Link>
+            {post.place && ` · ${post.place}`}
+          </p>
+        </div>
+        <ActionMenu items={menu} label="Post options" />
+      </header>
+
+      {editing ? (
+        <EditPost
+          post={post}
+          onClose={() => setEditing(false)}
+          onSaved={(p) => {
+            setPost(p);
+            setEditing(false);
+            notify("Post updated");
+          }}
+        />
+      ) : (
+        <Words text={post.text} full={full} />
+      )}
+
+      {post.photos.length > 0 && (
+        <PhotoGallery
+          photos={post.photos}
+          beside={{
+            post,
+            reactions: mine,
+            comments,
+            commentCount: mine.comments,
+            canComment: status === "in",
+            onShare: () => void share(),
+            shares,
+            copied,
+            onOpen: () => setViewing(true),
+          }}
+        />
+      )}
+
+      <footer className="mt-3 -mb-1 flex items-center gap-0.5 border-t border-(--line) pt-1.5 [&>*:first-child]:-ml-2">
+        <Action
+          onClick={() => void mine.like()}
+          pressed={mine.liked}
+          label={short(mine.likes)}
+          word="Like"
+          icon={HeartIcon}
+          className={cn(mine.liked && "text-primary hover:text-primary")}
+        />
+        <Action
+          onClick={() => setOpen((o) => !o)}
+          pressed={open}
+          label={short(mine.comments)}
+          word="Comment"
+          icon={CommentIcon}
+        />
+        <Action
+          onClick={() => void share()}
+          label={copied ? "Link copied" : short(shares)}
+          word={copied ? "" : "Share"}
+          icon={ShareIcon}
+        />
+        <button
+          type="button"
+          aria-label={mine.saved ? "Saved" : "Save"}
+          aria-pressed={mine.saved}
+          onClick={() => void mine.save()}
+          className={cn(
+            "ml-auto grid size-8 place-items-center rounded-[7px] text-foreground/60 hover:bg-(--hover) hover:text-foreground",
+            mine.saved && "text-primary hover:text-primary",
+          )}
+        >
+          <SavedIcon active={mine.saved} className="size-4" />
+        </button>
+      </footer>
+      {mine.problem && (
+        <p role="alert" className="mt-2 pb-1 text-[0.8125rem] text-primary">
+          {mine.problem}
+        </p>
+      )}
+
+      {open && (
+        <div className="ftm-rise mt-2 border-t border-(--line) pt-4 pb-2">
+          {status === "in" && (
+            <CommentBox onSend={comments.send} className="mb-4" />
+          )}
+          <CommentList comments={comments} />
+          {status === "out" && (
+            <LogInToComment next={`/posts/${post.publicId}`} />
+          )}
+        </div>
+      )}
+      {toast}
+      {confirm}
+    </article>
+  );
+}
+
+/** The words, cut at three lines until "See more". */
+function Words({ text, full }: { text: string; full?: boolean }) {
+  const [more, setMore] = useState(!!full);
   const [cut, setCut] = useState(false);
-  const measure = (el: HTMLParagraphElement | null) => {
+
+  // "See more" shows only when the text is really cut off.
+  const measure = (el: HTMLElement | null) => {
     if (!el) return;
     const check = () => {
       if (!el.classList.contains("line-clamp-3")) return;
@@ -46,202 +315,114 @@ export function PostCard({ post }: { post: Post }) {
     ro.observe(el);
     return () => ro.disconnect();
   };
-  const many = (post.photos?.length ?? 0) > 1;
 
   return (
-    <article className="rounded-[7px] border border-(--line) bg-(--card) px-5 pt-4 pb-3">
-      {/* Header */}
-      <header className="flex items-start gap-3">
-        <Avatar person={post.author} />
-        <div className="min-w-0 flex-1">
-          <Name
-            person={post.author}
-            className="text-[0.9375rem] font-semibold text-foreground"
-          />
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
-            <span>{post.author.role}</span>
-            <span aria-hidden>·</span>
-            <NearMeIcon className="size-3.5" />
-            <span>{post.author.place}</span>
-            <span aria-hidden>·</span>
-            <span>{post.time}</span>
-          </p>
-        </div>
+    <div className="mt-3">
+      <p
+        ref={measure}
+        className={cn(
+          "text-sm/6 [overflow-wrap:anywhere] whitespace-pre-line text-foreground/75",
+          !more && "line-clamp-3",
+        )}
+      >
+        {/* Cut short, empty lines would only take up the room. */}
+        <Linked tags text={more ? text : text.replace(/\n+/g, "\n")} />
+      </p>
+      {!full && (cut || more) && (
         <button
           type="button"
-          aria-label="More"
-          className="grid size-9 place-items-center rounded-full text-muted hover:bg-(--hover) hover:text-foreground"
+          onClick={() => setMore((m) => !m)}
+          className="mt-0.5 text-[0.8125rem] font-semibold text-foreground"
         >
-          <MoreIcon className="size-5" />
+          {more ? "Show less" : "See more"}
         </button>
-      </header>
+      )}
+    </div>
+  );
+}
 
-      {/* Body */}
-      <div className="mt-3">
-        {post.campaign && (
-          <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-(--tint) py-1 pr-3 pl-2 text-xs font-semibold text-primary">
-            <CampaignsIcon className="size-3.5" />
-            {post.campaign}
-          </p>
-        )}
-        {post.title && (
-          <h2 className="[font-family:Cambria,Georgia,serif] text-lg/6 font-medium text-foreground">
-            {post.title}
-          </h2>
-        )}
-        <p
-          ref={measure}
-          className={cn(
-            "mt-1.5 text-[0.9375rem]/7 text-foreground/75",
-            !more && "line-clamp-3",
-          )}
-        >
-          {post.text}
+/** Edit your post: the words in a box, then Cancel / Save. */
+function EditPost({
+  post,
+  onClose,
+  onSaved,
+}: {
+  post: LivePost;
+  onClose: () => void;
+  onSaved: (post: LivePost) => void;
+}) {
+  const [draft, setDraft] = useState(post.raw);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+
+  const save = async () => {
+    setBusy(true);
+    setProblem(undefined);
+    const r = await call(
+      updatePost({
+        path: { id: post.id },
+        // Its photos stay as they are.
+        body: { content: draft.trim(), keep_images: post.photoPaths },
+      }),
+      "We couldn’t save your changes. Please try again.",
+    );
+    setBusy(false);
+    if (r.ok) onSaved(toPost(r.body.data));
+    else setProblem(r.message);
+  };
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!busy && draft.trim()) void save();
+      }}
+      className="mt-3"
+    >
+      <textarea
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        aria-label="Edit your post"
+        autoFocus
+        rows={5}
+        maxLength={20000}
+        className="block w-full resize-y rounded-md border border-(--field-line) bg-(--card) px-3 py-2.5 text-sm/6 text-foreground outline-none focus:border-primary"
+      />
+      {problem && (
+        <p role="alert" className="mt-2 text-[0.8125rem] text-primary">
+          {problem}
         </p>
-        {(cut || more) && (
-          <button
-            type="button"
-            onClick={() => setMore((m) => !m)}
-            className="mt-1 text-sm font-semibold text-foreground"
-          >
-            {more ? "Show less" : "See more"}
-          </button>
-        )}
+      )}
+      <div className="mt-2 flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={
+            busy || !draft.trim() || postText(draft) === postText(post.raw)
+          }
+        >
+          {busy ? "Saving…" : "Save"}
+        </Button>
       </div>
-
-      {post.photos && (
-        <div className={cn("mt-3 grid gap-2", many && "grid-cols-2")}>
-          {post.photos.map((src) => (
-            <div
-              key={src}
-              className={cn(
-                "relative overflow-hidden rounded-[7px] bg-(--hover)",
-                many ? "aspect-[4/3]" : "aspect-[16/9]",
-              )}
-            >
-              <Image
-                src={src}
-                alt=""
-                fill
-                sizes={
-                  many
-                    ? "(min-width: 1280px) 360px, 35vw"
-                    : "(min-width: 1280px) 720px, 70vw"
-                }
-                className="object-cover"
-              />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Liked by */}
-      {post.likedBy && post.likedBy.length > 0 && (
-        <p className="mt-3 flex items-center gap-2 text-xs text-muted">
-          <span className="flex -space-x-1.5">
-            {post.likedBy.map((p) => (
-              <Avatar
-                key={p.handle}
-                person={p}
-                size="xs"
-                className="ring-2 ring-(--card)"
-              />
-            ))}
-          </span>
-          Liked by
-          <span className="font-semibold text-foreground">
-            {post.likedBy[0].name}
-          </span>
-          and others
-        </p>
-      )}
-
-      {/* Actions */}
-      <footer className="mt-3 -mb-1 flex items-center gap-1 border-t border-(--line) pt-1.5">
-        <Action
-          onClick={() => setLiked((l) => !l)}
-          pressed={liked}
-          label={fmt(post.likes + (liked ? 1 : 0))}
-          name="Like"
-          icon={HeartIcon}
-          className={cn(liked && "text-primary hover:text-primary")}
-        />
-        <Action
-          onClick={() => setOpen((o) => !o)}
-          pressed={open}
-          label={fmt(post.comments.length)}
-          name="Comments"
-          icon={CommentIcon}
-        />
-        <Action label={fmt(post.shares)} name="Share" icon={ShareIcon} />
-        <button
-          type="button"
-          aria-label={saved ? "Saved" : "Save"}
-          aria-pressed={saved}
-          onClick={() => setSaved((s) => !s)}
-          className={cn(
-            "ml-auto grid size-10 place-items-center rounded-[7px] text-foreground/60 hover:bg-(--hover) hover:text-foreground",
-            saved && "text-primary hover:text-primary",
-          )}
-        >
-          <SavedIcon active={saved} className="size-5" />
-        </button>
-      </footer>
-
-      {/* Comments */}
-      {open && (
-        <div className="ftm-rise mt-2 border-t border-(--line) pt-4">
-          {post.comments.length === 0 && (
-            <p className="text-sm text-muted">
-              No comments yet. Start the conversation.
-            </p>
-          )}
-          <ul className="space-y-4">
-            {post.comments.map((c, k) => (
-              <li key={k} className="flex gap-3">
-                <Avatar person={c.who} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm">
-                    <span className="font-semibold text-foreground">
-                      {c.who.name}
-                    </span>{" "}
-                    <span className="text-xs text-muted">{c.time}</span>
-                  </p>
-                  <p className="mt-0.5 text-sm/6 text-foreground/75">
-                    {c.text}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <form
-            onSubmit={(e) => e.preventDefault()}
-            className="mt-4 flex items-center gap-3"
-          >
-            <Avatar person={me} size="sm" />
-            <input
-              placeholder="Add a comment…"
-              aria-label="Add a comment"
-              className="h-10 flex-1 rounded-full bg-(--card) px-4 text-sm ring-1 ring-foreground/12 outline-none focus:ring-primary"
-            />
-          </form>
-        </div>
-      )}
-    </article>
+    </form>
   );
 }
 
 function Action({
   icon: Glyph,
   label,
-  name,
+  word,
   onClick,
   pressed,
   className,
 }: {
   icon: IconComponent;
   label: string;
-  name: string;
+  /** Shown after the count: "214 Like". */
+  word: string;
   onClick?: () => void;
   pressed?: boolean;
   className?: string;
@@ -251,14 +432,13 @@ function Action({
       type="button"
       onClick={onClick}
       aria-pressed={pressed}
-      aria-label={`${name} (${label})`}
       className={cn(
-        "inline-flex h-10 items-center gap-2 rounded-[7px] px-3 text-sm font-medium text-foreground/70 transition-colors hover:bg-(--hover) hover:text-foreground",
+        "inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2 text-[0.8125rem] whitespace-nowrap text-foreground/65 transition-colors hover:bg-(--hover) hover:text-foreground",
         className,
       )}
     >
-      <Glyph active={pressed} className="size-5" />
-      {label}
+      <Glyph active={pressed} className="size-4" />
+      {label} {word}
     </button>
   );
 }

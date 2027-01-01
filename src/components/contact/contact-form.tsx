@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 
 import { TextAreaField, TextField } from "@/components/ui/text-field";
 import { siteConfig } from "@/config/site";
-import { cn } from "@/lib/utils";
+import { cn, isEmail } from "@/lib/utils";
 
 const topics = [
   "General question",
@@ -45,8 +45,7 @@ export function ContactForm() {
   function validate() {
     const e: Partial<Record<Field, string>> = {};
     if (!values.first.trim()) e.first = "Please add your first name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
-      e.email = "Please add a valid email address.";
+    if (!isEmail(values.email)) e.email = "Please add a valid email address.";
     if (values.message.trim().length < 10)
       e.message = "Please write a little more (at least 10 characters).";
     setErrors(e);

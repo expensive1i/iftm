@@ -2,7 +2,8 @@
  * Campaigns shown on the home page. Titles, authors, dates and the start of
  * each summary come from the "Our Campaigns" cards on the current
  * ifollowthemoney.org home page (the full pages need a login, so summaries
- * end where the old cards cut them off). Replace with live data later.
+ * end where the old cards cut them off). The section shows live campaigns;
+ * these stand in when the API is away, and supply the cropped photos.
  */
 export type Campaign = {
   slug: string;

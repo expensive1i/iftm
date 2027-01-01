@@ -26,7 +26,7 @@ export function SiteHeader() {
             <span aria-hidden className="mx-5 hidden h-7 w-px bg-foreground/15 lg:block" />
             <Link
               href={authNav.login.href}
-              className="hidden h-11 items-center rounded-[0.3125rem] border border-foreground/20 btn-sweep bg-white px-5 text-[0.9375rem] font-semibold text-foreground btn-sweep-invert [--sweep:var(--foreground)] lg:inline-flex"
+              className="hidden h-11 items-center rounded-[0.3125rem] border border-foreground/20 btn-sweep bg-white px-5 whitespace-nowrap text-[0.9375rem] font-semibold text-foreground btn-sweep-invert [--sweep:var(--foreground)] lg:inline-flex"
             >
               {authNav.login.title}
             </Link>

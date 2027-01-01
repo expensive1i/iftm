@@ -80,7 +80,7 @@ export function Hero() {
               Log in on web
             </Link>
             <Link
-              href="/campaigns/create"
+              href="/campaigns/new"
               className="hidden sm:inline-flex h-12 items-center justify-center whitespace-nowrap sm:h-14 rounded-[0.3125rem] btn-sweep bg-primary px-3 text-[0.9375rem] sm:px-8 sm:text-[1.0625rem] font-semibold text-primary-foreground"
             >
               Start a campaign

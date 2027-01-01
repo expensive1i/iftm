@@ -1,15 +1,15 @@
-import { ChevronRight, Info } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  LoaderCircle,
+} from "lucide-react";
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
 
-/*
- * Small shared pieces for the auth forms.
- *
- * Accounts live on the current ifollowthemoney.org platform and this site
- * has no sign-in service of its own yet, so after a form checks its fields
- * it shows <NotConnected>, which says so and links to the same step on the
- * platform. Replace that with the real call when the API is connected.
- */
-export const PLATFORM = "https://ifollowthemoney.org";
+import { cn } from "@/lib/utils";
+
+/* Small shared pieces for the auth forms. */
 
 /** "Welcome back." with the brand red full stop, and a line under it. */
 export function AuthHeading({
@@ -41,50 +41,90 @@ export function AuthHeading({
   );
 }
 
-/** The full-width red submit button with a chevron. */
-export function SubmitButton({ children }: { children: ReactNode }) {
+/** The full-width red submit button; `busy` shows a spinner and its text. */
+export function SubmitButton({
+  children,
+  busy,
+}: {
+  children: ReactNode;
+  /** What to say while waiting, e.g. "Signing in…". */
+  busy?: string | false;
+}) {
   return (
     <button
       type="submit"
-      className="btn-sweep inline-flex h-13 w-full items-center justify-center gap-1.5 rounded-[0.625rem] bg-primary text-base font-semibold text-primary-foreground"
+      disabled={!!busy}
+      aria-busy={!!busy}
+      className="btn-sweep inline-flex h-13 w-full items-center justify-center gap-1.5 rounded-[0.625rem] bg-primary text-base font-semibold text-primary-foreground disabled:cursor-progress disabled:opacity-90"
     >
-      {children}
-      <ChevronRight aria-hidden className="size-5" />
+      {busy ? (
+        <>
+          <LoaderCircle aria-hidden className="size-5 animate-spin" /> {busy}
+        </>
+      ) : (
+        <>
+          {children}
+          <ChevronRight aria-hidden className="size-5" />
+        </>
+      )}
     </button>
   );
 }
 
-/** Shown after a valid submit while this site is not connected to accounts. */
-export function NotConnected({
-  action,
-  path,
-}: {
-  action: string;
-  path: string;
-}) {
+/** Brings a new message into view: on a long form the top may be off screen. */
+const showIt = (el: HTMLElement | null) =>
+  el?.scrollIntoView({ block: "nearest" });
+
+/**
+ * What went wrong with the form as a whole, e.g. a wrong password. Goes
+ * first in the form, right under the heading.
+ */
+export function FormError({ children }: { children?: ReactNode }) {
+  if (!children) return null;
   return (
-    <div
-      role="status"
-      className="flex gap-3 rounded-[0.625rem] border-[1.5px] border-[#eda100]/50 bg-[#FFF8E6] p-4 text-sm/6"
+    <p
+      ref={showIt}
+      role="alert"
+      className="flex scroll-mt-6 gap-2.5 rounded-[0.625rem] bg-[#FDF6F6] px-4 py-3 text-sm/6 text-foreground"
     >
-      <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-[#b07800]" />
-      <p className="text-foreground">
-        Accounts aren’t connected to this new site yet. For now, {action} on the
-        current platform:{" "}
-        <a
-          href={`${PLATFORM}${path}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          ifollowthemoney.org{path}
-        </a>
-      </p>
-    </div>
+      <CircleAlert
+        aria-hidden
+        className="mt-0.5 size-5 shrink-0 text-primary"
+      />
+      {children}
+    </p>
   );
 }
 
-/** A thin line with a word in the middle. */
+/** A quiet text button under a form ("Send a new code"). */
+export function TextButton({ className, ...props }: ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        "text-sm font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline disabled:text-muted disabled:no-underline",
+        className,
+      )}
+    />
+  );
+}
+
+/** "‹ Back to log in", under a fine line. */
+export function BackToLogin({ onClick }: { onClick?: () => void }) {
+  return (
+    <p className="mt-8 border-t border-foreground/10 pt-6 text-center">
+      <Link
+        href="/login"
+        onClick={onClick}
+        className="inline-flex items-center gap-1 text-[0.9375rem] font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline"
+      >
+        <ChevronLeft aria-hidden className="size-4" /> Back to log in
+      </Link>
+    </p>
+  );
+}
+
 export function Divider({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-4 text-xs text-muted">

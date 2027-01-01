@@ -43,7 +43,7 @@ export function FeatureBanner({
     <Link
       href={href}
       className={cn(
-        "group relative isolate block overflow-hidden rounded-[14px] bg-[#040B2C] px-5 py-4 text-white",
+        "group relative isolate block overflow-hidden rounded-[7px] bg-[#040B2C] px-5 py-4 text-white",
         className,
       )}
     >

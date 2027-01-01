@@ -11,7 +11,7 @@ import { useDismiss } from "@/hooks/use-dismiss";
 import { cn } from "@/lib/utils";
 
 const linkClass =
-  "group/link relative inline-flex h-[5.5rem] items-center gap-1 px-4 text-[0.9375rem] font-semibold text-foreground outline-none transition-colors hover:text-primary focus-visible:text-primary";
+  "group/link relative inline-flex h-[5.5rem] items-center gap-1 px-3 text-[0.9375rem] whitespace-nowrap xl:px-4 font-semibold text-foreground outline-none transition-colors hover:text-primary focus-visible:text-primary";
 
 /** Red bar along the bottom of the header that grows out from the centre. */
 function Underline({ active }: { active?: boolean }) {

@@ -1,7 +1,16 @@
 import { cacheLife } from "next/cache";
 
+import {
+  call,
+  getDataCampaignSummary,
+  listCampaigns,
+  type Campaign as ApiCampaign,
+  type Result,
+} from "@/lib/api";
+import { titleCase } from "@/lib/utils";
+
 /*
- * Analytics data from the live ifollowthemoney.org API, read on the server
+ * Analytics data from the platform's API, read on the server
  * and cached for a few minutes (`use cache`, "minutes" profile), so visitors
  * never wait on the platform and it is not called on every page view.
  *
@@ -9,11 +18,10 @@ import { cacheLife } from "next/cache";
  * leave this file.
  *
  *   /api/v1/data/campaign-summary?country_id=  totals for one country
- *   /api/v1/campaigns?country_id=&page=        the campaigns, 10 a page
+ *   /api/v1/campaigns?country_id=&page=        the campaigns, 100 a page
  */
 
-const API = "https://ifollowthemoney.org/api/v1";
-const MAX_PAGES = 30; // up to 300 campaigns per country
+const MAX_PAGES = 10; // up to 1,000 campaigns per country
 
 export type Campaign = {
   id: number;
@@ -52,71 +60,44 @@ export type Overview = {
   fetchedAt: string;
 };
 
-type RawCampaign = {
-  id: number;
-  country_id: number;
-  title: string;
-  currency?: string | null;
-  has_budget?: boolean;
-  project_budget?: number | string | null;
-  budget_spent?: number | string | null;
-  view_count?: number | null;
-  likes_count?: number | null;
-  comments_count?: number | null;
-  created_at: string;
-  link?: string;
-  slug?: string;
-  state?: { state_name?: string | null } | null;
-};
-
-const num = (v: unknown) => {
-  const n =
-    typeof v === "string" ? parseFloat(v) : typeof v === "number" ? v : 0;
-  return Number.isFinite(n) ? n : 0;
-};
-
-/** "KANO" → "Kano", "FCT" stays as it is. */
-function tidyState(name?: string | null) {
-  if (!name) return null;
-  const s = name.trim();
-  if (s.length <= 3) return s.toUpperCase();
-  return s.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (m) => m.toUpperCase());
+function must<T>(r: Result<T>) {
+  if (!r.ok) throw new Error(`API ${r.status}: ${r.message}`);
+  return r.body;
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
-  if (!res.ok) throw new Error(`${res.status} from ${url}`);
-  return (await res.json()) as T;
-}
-
-function toCampaign(c: RawCampaign): Campaign {
+function toCampaign(c: ApiCampaign): Campaign {
   return {
     id: c.id,
-    countryId: c.country_id,
+    countryId: c.country_id ?? 0,
     title: c.title.trim(),
-    state: tidyState(c.state?.state_name),
-    createdAt: c.created_at,
-    currency: c.currency ?? "",
-    hasBudget: Boolean(c.has_budget),
-    budget: num(c.project_budget),
-    spent: num(c.budget_spent),
-    views: num(c.view_count),
-    likes: num(c.likes_count),
-    comments: num(c.comments_count),
-    link: c.link ?? `https://ifollowthemoney.org/campaigns/${c.slug ?? c.id}`,
+    state: c.state ? titleCase(c.state.state_name) : null,
+    createdAt: c.created_at ?? "",
+    currency: c.currency ?? c.country?.currency ?? "",
+    hasBudget: c.has_budget,
+    budget: c.project_budget ?? 0,
+    spent: c.budget_spent ?? 0,
+    views: c.view_count,
+    likes: c.likes_count,
+    comments: c.comments_count,
+    link: `/campaigns/${c.public_id}`,
   };
 }
 
-async function allCampaigns(query: string): Promise<Campaign[]> {
-  type Page = { data: { data: RawCampaign[]; last_page: number } };
-  const first = await getJson<Page>(`${API}/campaigns?${query}page=1`);
-  const last = Math.min(first.data.last_page || 1, MAX_PAGES);
+async function allCampaigns(countryId?: number): Promise<Campaign[]> {
+  const read = async (page: number) =>
+    must(
+      await call(
+        listCampaigns({
+          query: { country_id: countryId, page, per_page: 100 },
+        }),
+      ),
+    );
+  const first = await read(1);
+  const last = Math.min(first.meta.last_page, MAX_PAGES);
   const rest = await Promise.all(
-    Array.from({ length: last - 1 }, (_, i) =>
-      getJson<Page>(`${API}/campaigns?${query}page=${i + 2}`),
-    ),
+    Array.from({ length: Math.max(0, last - 1) }, (_, i) => read(i + 2)),
   );
-  return [first, ...rest].flatMap((p) => p.data.data).map(toCampaign);
+  return [first, ...rest].flatMap((p) => p.data).map(toCampaign);
 }
 
 /** Totals and campaigns for one country. */
@@ -126,25 +107,19 @@ export async function getCountryAnalytics(
   "use cache";
   cacheLife("minutes");
 
-  type SummaryRes = {
-    data: {
-      campaigns_count: number;
-      total_budget: string | number;
-      total_budget_spent: string | number;
-      has_budget_count: number;
-    };
-  };
-  const [s, campaigns] = await Promise.all([
-    getJson<SummaryRes>(`${API}/data/campaign-summary?country_id=${countryId}`),
-    allCampaigns(`country_id=${countryId}&`),
+  const [summary, campaigns] = await Promise.all([
+    call(getDataCampaignSummary({ query: { country_id: countryId } })).then(
+      (r) => must(r).data,
+    ),
+    allCampaigns(countryId),
   ]);
   return {
     countryId,
     summary: {
-      campaigns: num(s.data.campaigns_count),
-      budget: num(s.data.total_budget),
-      spent: num(s.data.total_budget_spent),
-      withBudget: num(s.data.has_budget_count),
+      campaigns: summary.campaigns_count,
+      budget: summary.total_budget,
+      spent: summary.total_budget_spent,
+      withBudget: summary.has_budget_count,
     },
     campaigns: campaigns.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     fetchedAt: new Date().toISOString(),
@@ -156,7 +131,7 @@ export async function getOverview(): Promise<Overview> {
   "use cache";
   cacheLife("minutes");
 
-  const campaigns = await allCampaigns("");
+  const campaigns = await allCampaigns();
   const counts: Record<number, number> = {};
   for (const c of campaigns)
     counts[c.countryId] = (counts[c.countryId] ?? 0) + 1;

@@ -1,0 +1,28 @@
+/*
+ * Admin-only scrollbars: thin, no grey track, and a soft thumb.
+ * Inside the frame (sidebar, tables, drawers) the thumb only shows while
+ * the pointer is over the area, so the white sidebar stays white.
+ */
+html:has([data-admin]) {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent)
+    var(--page);
+}
+
+[data-admin] * {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.2s;
+}
+
+[data-admin] *:hover {
+  scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent)
+    transparent;
+}
+
+/* A slightly deeper page grey in light mode, so the white sidebar, top bar
+   and cards stand out clearly against it. */
+:root:not(.dark) [data-admin],
+:root:not(.dark):has([data-admin]) {
+  --page: #f7f7f9;
+}

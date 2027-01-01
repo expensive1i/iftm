@@ -265,6 +265,32 @@
   }
 }
 
+/* Photo viewer: each photo slides in from the side you're moving to. */
+@keyframes ftm-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+@keyframes ftm-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+.ftm-slide-next {
+  animation: ftm-slide-next 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ftm-slide-prev {
+  animation: ftm-slide-prev 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ftm-slide-next,
+  .ftm-slide-prev {
+    animation: none;
+  }
+}
+
 /* Sign-up sliced photo: each strip grows down from its top as it comes in. */
 @keyframes ftm-strip-in {
   from {

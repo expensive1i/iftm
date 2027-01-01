@@ -1,7 +1,7 @@
 /*
  * The signed-in dashboard's colours, as tokens, for light and dark.
  *
- * Light: a white page, white cards with a near-white hairline border.
+ * Light: a light grey page with plain white cards (no borders).
  * Dark: the sidebar and top bar in near-black ("chrome") with no edge
  * lines, the page in a deep charcoal (never pure black), cards only a touch
  * lighter than the page.
@@ -13,7 +13,7 @@
  * dropdown menus, which open outside the frame, follow the theme too.
  */
 :root {
-  --page: #ffffff;
+  --page: #f8f8fa;
   --chrome: #ffffff;
   --card: #ffffff;
   --line: #eeeef1;
@@ -24,6 +24,22 @@
   --tint: #fdf0f1;
   --tint-strong: #fbe3e5;
   --unread: #fff8f8;
+  /* Decorative icons, tags and soft buttons in the main area: brand red
+     in light; near-white in dark, so dark mode isn't covered in red. */
+  --ink-accent: var(--primary);
+  --pill: var(--tint);
+  /* The current page in the sidebar: a solid pill. */
+  --nav-on-bg: var(--primary);
+  --nav-on-ink: #ffffff;
+  /* The inner details of the current page's (solid white) icon take the
+     pill's colour, so the icon keeps its shape instead of going blank. */
+  --nav-knock: var(--primary);
+  /* Cards in the sidebar: white in light, black in dark. */
+  --side-card: var(--card);
+  /* Input borders: white inputs with a light edge (no grey fills). */
+  --field-line: #e1e1e6;
+  /* Links on hover (e.g. a campaign card's title). */
+  --link: #1a6ed8;
 }
 
 .dash {
@@ -43,6 +59,15 @@
   --tint: rgb(211 0 15 / 0.16);
   --tint-strong: rgb(211 0 15 / 0.24);
   --unread: rgb(211 0 15 / 0.07);
+  --ink-accent: #ececef;
+  --pill: rgb(255 255 255 / 0.08);
+  --nav-on-bg: rgb(255 255 255 / 0.1);
+  --nav-on-ink: #ffffff;
+  /* The pill's colour over the dark sidebar card. */
+  --nav-knock: #232324;
+  --side-card: #0a0a0b;
+  --field-line: #2e2e33;
+  --link: #5aa9ff;
 
   --background: #141416;
   --surface: #1a1a1d;
@@ -76,4 +101,119 @@
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+/* The typing cursor in every dashboard text box: brand red. */
+.dash input,
+.dash textarea {
+  caret-color: var(--primary);
+}
+
+/* Headings in the dashboard use the public site's headline serif (the
+   one on its page banners), so the app and the site read as one brand.
+   Body text, menus and buttons stay in Inter. To go back to all-Inter,
+   set --font-heading to var(--font-inter). */
+.dash {
+  --font-heading: Cambria, Georgia, "Times New Roman", serif;
+}
+.dash :is(h1, h2, h3, h4) {
+  font-family: var(--font-heading);
+  letter-spacing: 0;
+}
+
+/* Phones and tablets: the top bar shows each page's name, so the page's
+   own title hides there (its one-line description stays). */
+@media (max-width: 1023.98px) {
+  .dash .page-title {
+    display: none;
+  }
+}
+
+/* Step progress (Smart report): once a step's bar has filled, its tick
+   circle pops onto the line with a small bounce and the tick draws
+   itself; the current step's tip pulses softly. */
+@keyframes ftm-tick-in {
+  0% {
+    transform: scale(0.4) rotate(-90deg);
+  }
+  70% {
+    transform: scale(1.18) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes ftm-tick-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ftm-head-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(211 0 15 / 0.45);
+  }
+  60% {
+    box-shadow: 0 0 0 5px rgb(211 0 15 / 0);
+  }
+}
+.ftm-tick {
+  animation: ftm-tick-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.ftm-tick-draw {
+  stroke-dasharray: 1;
+  animation: ftm-tick-draw 0.3s ease-out 0.3s both;
+}
+.ftm-head {
+  animation: ftm-head-pulse 1.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ftm-tick,
+  .ftm-tick-draw,
+  .ftm-head {
+    animation: none;
+  }
+}
+
+/* Status tags (kit/tag.tsx): a soft fill and a readable ink per tone, in
+   light and dark. Used by the admin's tables and anywhere a state shows. */
+:root {
+  --tag-green: #e7f6ec;
+  --tag-green-ink: #12703a;
+  --tag-amber: #fdf3dc;
+  --tag-amber-ink: #8a5a00;
+  --tag-blue: #e6f0fd;
+  --tag-blue-ink: #1d5fbf;
+  --tag-violet: #efeafd;
+  --tag-violet-ink: #5b3fc4;
+  --tag-grey: #f1f1f3;
+  --tag-grey-ink: #55555c;
+  --tag-red: var(--tint);
+  --tag-red-ink: var(--primary);
+}
+:root.dark {
+  --tag-green: rgb(34 197 94 / 0.14);
+  --tag-green-ink: #6ee7a0;
+  --tag-amber: rgb(245 158 11 / 0.14);
+  --tag-amber-ink: #fcd06b;
+  --tag-blue: rgb(59 130 246 / 0.16);
+  --tag-blue-ink: #8ec0ff;
+  --tag-violet: rgb(139 92 246 / 0.16);
+  --tag-violet-ink: #c4b1ff;
+  --tag-grey: rgb(255 255 255 / 0.07);
+  --tag-grey-ink: #c2c2c8;
+  --tag-red: rgb(211 0 15 / 0.18);
+  --tag-red-ink: #ff8a8f;
+}
+
+/* Chart marks (admin charts): the validated categorical blue, stepped for
+   each theme, so charts don't add more red to the page. */
+:root {
+  --chart-1: #257de0;
+}
+:root.dark {
+  --chart-1: #338ced;
 }

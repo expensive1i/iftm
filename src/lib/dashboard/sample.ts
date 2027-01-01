@@ -7,6 +7,8 @@
  */
 
 export type Person = {
+  /** Their number in the API; the invented people have none. */
+  id?: number;
   handle: string;
   name: string;
   role: string;
@@ -14,6 +16,8 @@ export type Person = {
   /** Avatar background, from the brand-friendly set below. */
   tone: string;
   verified?: boolean;
+  /** A photo they chose; without one, their DiceBear face is shown. */
+  photo?: string;
 };
 
 const TONES = [
@@ -40,6 +44,7 @@ export const people: Record<string, Person> = {
     role: "Data journalist",
     place: "Ibadan, Oyo",
     tone: TONES[1],
+    verified: true,
   },
   grace: {
     handle: "grace.eze",
@@ -55,6 +60,7 @@ export const people: Record<string, Person> = {
     role: "Tracker · Education",
     place: "Bauchi",
     tone: TONES[3],
+    verified: true,
   },
   chiamaka: {
     handle: "chiamaka.obi",
@@ -62,6 +68,7 @@ export const people: Record<string, Person> = {
     role: "Budget analyst",
     place: "Abuja",
     tone: TONES[4],
+    verified: true,
   },
   yusuf: {
     handle: "yusuf.danjuma",
@@ -69,6 +76,7 @@ export const people: Record<string, Person> = {
     role: "Tracker · Water",
     place: "Kano",
     tone: TONES[5],
+    verified: true,
   },
 };
 
@@ -83,6 +91,8 @@ export type Post = {
   campaign?: string;
   title?: string;
   text: string;
+  /** Formatted text (from the post editor); shown instead of `text`. */
+  html?: string;
   /** A money figure pulled out of the post, shown big. */
   figure?: {
     amount: string;
@@ -136,9 +146,18 @@ export const posts: Post[] = [
       label: "Classroom block · delivered",
       status: "Delivered",
     },
+    // Ten photos: the post shows four, with "+6" on the fourth.
     photos: [
       "/images/community/bauchi-schoolgirls.jpg",
       "/images/community/bauchi-tirum-schoolgirls.jpg",
+      "/images/community/bauchi-zaki-student.jpg",
+      "/images/community/bauchi-community-meeting.jpg",
+      "/images/community/bauchi-women-talk.jpg",
+      "/images/community/bauchi-officer-interview.jpg",
+      "/images/community/school-classroom.jpg",
+      "/images/community/kuchingoro-schoolgirls.jpg",
+      "/images/community/delta-school-students.jpg",
+      "/images/community/abuja-school-visit.jpg",
     ],
     likes: 532,
     comments: [
@@ -211,16 +230,7 @@ export const groups: Group[] = [
   },
 ];
 
-export const trending = [
-  { tag: "FAAC allocations", posts: "1.2k posts this week" },
-  { tag: "Primary health centres", posts: "640 posts this week" },
-  { tag: "Rural roads", posts: "418 posts this week" },
-  { tag: "School feeding", posts: "302 posts this week" },
-];
-
-export const suggestions = [people.tunde, people.chiamaka, people.grace];
-
-/** For the profile page. */
+/** Who you are before your account has been read. */
 export const profile = {
   person: me,
   bio: "Following the money behind schools and clinics in Niger State. Ask me about FAAC.",
@@ -229,17 +239,5 @@ export const profile = {
     { label: "Followers", value: "2.4k" },
     { label: "Following", value: "312" },
   ],
-  campaigns: [
-    "Niger LGA allocations",
-    "Schools in Bauchi",
-    "Primary health centres",
-  ],
   joined: "Joined March 2023",
-  photos: [
-    "/images/community/niger-site-visit.jpg",
-    "/images/community/niger-site-workers.jpg",
-    "/images/community/monitoring-team-training.jpg",
-    "/images/community/zamfara-roofless-classroom.jpg",
-    "/images/community/sokoto-community-meeting.jpg",
-  ],
 };

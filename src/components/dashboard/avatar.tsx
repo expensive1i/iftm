@@ -1,20 +1,54 @@
-import { CheckmarkBadge01Icon } from "@hugeicons/core-free-icons";
+"use client";
 
-import { Icon } from "@/components/dashboard/icon";
+import { createAvatar } from "@dicebear/core";
+import * as notionists from "@dicebear/notionists";
+
+import { useState } from "react";
+
+import { VerifiedIcon } from "@/components/icons";
 import type { Person } from "@/lib/dashboard/sample";
 import { cn } from "@/lib/utils";
 
 const SIZES = {
-  xs: "size-6 text-[0.625rem]",
-  sm: "size-9 text-xs",
-  md: "size-11 text-sm",
-  lg: "size-14 text-base",
-  xl: "size-28 text-3xl",
+  xs: "size-5",
+  sm: "size-7",
+  md: "size-9",
+  lg: "size-11",
+  xl: "size-28",
 };
 
+/*
+ * Avatars are drawn with DiceBear (the "Notionists" style), right here in
+ * the app: no request to an outside service, and the same person always
+ * gets the same face (seeded by their handle). Soft brand-friendly
+ * backgrounds, picked by the seed. Drawn once per person, then reused.
+ */
+const BACKGROUNDS = [
+  "fde2e4",
+  "e0f2fe",
+  "dcfce7",
+  "fef3c7",
+  "ede9fe",
+  "f1f5f9",
+];
+const drawn = new Map<string, string>();
+
+function avatarUri(seed: string) {
+  let uri = drawn.get(seed);
+  if (!uri) {
+    uri = createAvatar(notionists, {
+      seed,
+      backgroundColor: BACKGROUNDS,
+      backgroundType: ["solid"],
+    }).toDataUri();
+    drawn.set(seed, uri);
+  }
+  return uri;
+}
+
 /**
- * A person's avatar: their initials on their colour. `ring` adds the red
- * ring used for people with new reports (like a story ring).
+ * A person's avatar (a DiceBear face, round). `ring` adds the red ring
+ * used for people with new reports (like a story ring).
  */
 export function Avatar({
   person,
@@ -27,24 +61,28 @@ export function Avatar({
   ring?: boolean;
   className?: string;
 }) {
-  const initials = person.name
-    .split(" ")
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("");
+  // A photo that won't load gives way to the drawn face.
+  const [failed, setFailed] = useState<string>();
+  const photo = person.photo === failed ? undefined : person.photo;
   return (
-    <span
+    // eslint-disable-next-line @next/next/no-img-element -- a small inline SVG data URI; nothing for next/image to optimise
+    <img
+      src={photo ?? avatarUri(person.handle)}
+      // It may already have failed before React took over the page.
+      ref={(el) => {
+        if (photo && el?.complete && !el.naturalWidth) setFailed(photo);
+      }}
+      onError={() => setFailed(photo)}
+      alt=""
       aria-hidden
+      draggable={false}
       className={cn(
-        "grid shrink-0 place-items-center rounded-full font-semibold text-white",
+        "shrink-0 rounded-full bg-(--subtle) object-cover",
         ring && "ring-2 ring-primary ring-offset-2 ring-offset-(--card)",
         SIZES[size],
         className,
       )}
-      style={{ backgroundColor: person.tone }}
-    >
-      {initials}
-    </span>
+    />
   );
 }
 
@@ -60,11 +98,11 @@ export function Name({
     <span className={cn("inline-flex items-center gap-1", className)}>
       {person.name}
       {person.verified && (
-        <Icon
-          icon={CheckmarkBadge01Icon}
-          label="Verified"
-          strokeWidth={2}
-          className="size-4 text-primary"
+        <VerifiedIcon
+          role="img"
+          aria-label="Verified"
+          aria-hidden={false}
+          className="size-4 shrink-0 text-[#1D9BF0]"
         />
       )}
     </span>

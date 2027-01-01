@@ -37,5 +37,10 @@ export function IconBase({
 
 /** Fill for the solid (active) state. */
 export const solid = (active?: boolean) => (active ? "currentColor" : "none");
-/** Stroke for inner details: white when knocked out of a solid shape. */
-export const knock = (active?: boolean) => (active ? "#fff" : "currentColor");
+/**
+ * Stroke for inner details: knocked out of a solid shape. White by default;
+ * a parent can set `--icon-knock` (e.g. the sidebar's red pill, where the
+ * solid icon itself is white) so the details stay visible.
+ */
+export const knock = (active?: boolean) =>
+  active ? "var(--icon-knock, #fff)" : "currentColor";

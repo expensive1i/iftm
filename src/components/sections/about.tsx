@@ -78,7 +78,7 @@ export function About() {
             <Milestone
               tag="Today · Africa"
               figure="8,298+"
-              text="citizens tracking public money in 54+ countries"
+              text="citizens tracking public money in 12 countries"
               className="border-l border-foreground/10 pl-5 sm:pl-8"
             />
           </div>

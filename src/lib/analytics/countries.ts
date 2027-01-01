@@ -1,9 +1,27 @@
 /*
- * The 54 countries on the current ifollowthemoney.org Analytics page, with
- * the ids its data API uses (`country_id`), their ISO codes, capital,
- * currency and the short caption the live page shows.
- * Taken from the live page; regenerate if the platform adds countries.
+ * Countries for the public site (Analytics, sign-up, the API route): the
+ * ones where iFollowTheMoney is active, in the network's own order. Each
+ * keeps the id the platform's data API uses (`country_id`), ISO codes,
+ * capital, currency and the caption from the live Analytics page.
+ *
+ * To add a country where the network starts work, add its ISO2 code to
+ * ACTIVE (its details are already in the full list below).
  */
+export const ACTIVE = [
+  "NG", // Nigeria
+  "KE", // Kenya
+  "MW", // Malawi
+  "SS", // South Sudan
+  "GM", // Gambia
+  "ET", // Ethiopia
+  "ZW", // Zimbabwe
+  "LR", // Liberia
+  "CM", // Cameroon
+  "CV", // Cabo Verde
+  "GH", // Ghana
+  "SL", // Sierra Leone
+] as const;
+
 export type Country = {
   id: number;
   name: string;
@@ -14,7 +32,8 @@ export type Country = {
   caption: string;
 };
 
-export const countries: Country[] = [
+/** All African countries the platform knows (the live page's 54). */
+const allCountries: Country[] = [
   {
     id: 1,
     name: "Nigeria",
@@ -37,7 +56,7 @@ export const countries: Country[] = [
   },
   {
     id: 3,
-    name: "Cape Verde",
+    name: "Cabo Verde",
     iso2: "CV",
     iso3: "CPV",
     capital: "Praia",
@@ -47,7 +66,7 @@ export const countries: Country[] = [
   },
   {
     id: 4,
-    name: "The Gambia",
+    name: "Gambia",
     iso2: "GM",
     iso3: "GMB",
     capital: "Banjul",
@@ -515,6 +534,13 @@ export const countries: Country[] = [
     caption: "Zimbabwe, landlocked country in southern Africa",
   },
 ];
+
+/** The active countries, in the order of ACTIVE. */
+export const countries: Country[] = ACTIVE.map((iso2) => {
+  const c = allCountries.find((x) => x.iso2 === iso2);
+  if (!c) throw new Error(`Unknown country code ${iso2}`);
+  return c;
+});
 
 export const countryById = new Map(countries.map((c) => [c.id, c]));
 export const countryByIso3 = new Map(countries.map((c) => [c.iso3, c]));

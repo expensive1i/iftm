@@ -28,7 +28,7 @@ const statement: Part[] = [
   ". Join ",
   { chip: "8,298+ citi­zens" },
   " doing it across ",
-  { chip: "54+ coun­tries" },
+  { chip: "12 coun­tries" },
   ".",
 ];
 

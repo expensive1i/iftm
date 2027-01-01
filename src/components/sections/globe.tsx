@@ -24,14 +24,14 @@ const CENTER = { lon: 14, lat: 6 }; // where the globe faces with reduced motion
 // Camera tour, as on pxxl's sign-in page: glide to a country, pause, move on.
 const STOP_MS = 3800; // time per country, including the glide
 const MOVE_MS = 1500; // length of the glide
-const TOUR = ["ng", "cm", "et", "ke", "ug", "rw", "mw", "bw", "gh", "sl", "sn"];
+const TOUR = ["ng", "cm", "et", "ss", "ke", "mw", "zw", "gh", "lr", "sl", "gm", "cv"];
 const RED = "255, 59, 69";
 
 // Routes between countries (codes from map-countries.ts).
 const ROUTES: [string, string][] = [
-  ["ng", "gh"], ["gh", "sl"], ["sl", "sn"], ["ng", "cm"],
-  ["ng", "et"], ["et", "ke"], ["ke", "ug"], ["ug", "rw"],
-  ["rw", "mw"], ["mw", "bw"], ["bw", "ng"], ["ng", "ug"],
+  ["ng", "gh"], ["gh", "lr"], ["lr", "sl"], ["sl", "gm"], ["gm", "cv"],
+  ["ng", "cm"], ["ng", "et"], ["et", "ss"], ["et", "ke"], ["ke", "mw"],
+  ["mw", "zw"], ["zw", "ng"], ["ng", "ss"],
 ];
 
 type V3 = [number, number, number];

@@ -124,7 +124,7 @@ export function NotificationsPage() {
             onClick={() =>
               setItems((ns) => ns.map((n) => ({ ...n, unread: false })))
             }
-            className="inline-flex h-10 items-center gap-2 rounded-[7px] px-3 text-sm font-semibold whitespace-nowrap text-primary transition-colors hover:bg-(--tint) disabled:text-muted disabled:hover:bg-transparent"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-semibold whitespace-nowrap text-primary transition-colors hover:bg-(--tint) disabled:text-muted disabled:hover:bg-transparent"
           >
             <DoubleCheckIcon className="size-5" />
             Mark all as read
