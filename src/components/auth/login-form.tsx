@@ -82,6 +82,7 @@ export function LoginForm() {
       </div>
 
       <form noValidate onSubmit={submit} className="mt-9 space-y-5">
+        <FormError>{problem}</FormError>
         <div {...rise(1)}>
           <TextField
             id="login"
@@ -119,7 +120,6 @@ export function LoginForm() {
             Forgot password?
           </Link>
         </div>
-        <FormError>{problem}</FormError>
         <div {...rise(4)}>
           <SubmitButton busy={busy && "Signing in…"}>Log in</SubmitButton>
         </div>

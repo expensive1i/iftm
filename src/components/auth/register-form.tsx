@@ -394,6 +394,11 @@ export function RegisterForm() {
       </div>
 
       <form noValidate onSubmit={next} className="mt-8">
+        {problem && (
+          <div className="mb-5">
+            <FormError>{problem}</FormError>
+          </div>
+        )}
         <div ref={stage} className="space-y-5">
           {/* 1 — account type */}
           {step === 0 && (
@@ -730,12 +735,6 @@ export function RegisterForm() {
             </>
           )}
         </div>
-
-        {problem && (
-          <div className="mt-5">
-            <FormError>{problem}</FormError>
-          </div>
-        )}
 
         {/* Navigation */}
         <div className="mt-8 flex gap-3">

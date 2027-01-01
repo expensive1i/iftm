@@ -98,6 +98,7 @@ export function ForgotForm() {
       </AuthHeading>
 
       <form noValidate onSubmit={submit} className="mt-9 space-y-5">
+        <FormError>{problem}</FormError>
         {!sent ? (
           <TextField
             key="email"
@@ -137,7 +138,6 @@ export function ForgotForm() {
             />
           </>
         )}
-        <FormError>{problem}</FormError>
         <SubmitButton busy={busy && (sent ? "Saving…" : "Sending…")}>
           {sent ? "Change password" : "Send code"}
         </SubmitButton>

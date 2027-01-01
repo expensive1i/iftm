@@ -71,13 +71,21 @@ export function SubmitButton({
   );
 }
 
-/** What went wrong with the form as a whole, e.g. a wrong password. */
+/** Brings a new message into view: on a long form the top may be off screen. */
+const showIt = (el: HTMLElement | null) =>
+  el?.scrollIntoView({ block: "nearest" });
+
+/**
+ * What went wrong with the form as a whole, e.g. a wrong password. Goes
+ * first in the form, right under the heading.
+ */
 export function FormError({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return (
     <p
+      ref={showIt}
       role="alert"
-      className="flex gap-2.5 rounded-[0.625rem] bg-[#FDF6F6] px-4 py-3 text-sm/6 text-foreground"
+      className="flex scroll-mt-6 gap-2.5 rounded-[0.625rem] bg-[#FDF6F6] px-4 py-3 text-sm/6 text-foreground"
     >
       <CircleAlert
         aria-hidden

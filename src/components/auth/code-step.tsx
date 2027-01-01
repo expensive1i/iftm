@@ -105,6 +105,7 @@ export function CodeStep({
         {intro}
       </AuthHeading>
       <form noValidate onSubmit={send} className="mt-8 space-y-5">
+        <FormError>{problem}</FormError>
         {children}
         <TextField
           label={recovery ? "Recovery code" : "Code"}
@@ -118,7 +119,6 @@ export function CodeStep({
           }}
           error={error}
         />
-        <FormError>{problem}</FormError>
         <SubmitButton busy={busy && "Checking…"}>{submit}</SubmitButton>
         {onResend && <ResendCode onResend={onResend} />}
         {footer}
